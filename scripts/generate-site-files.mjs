@@ -9,14 +9,10 @@ const publicDir = resolve(root, 'client', 'public');
 const origin = 'https://www.victorysync.com';
 
 const routeSource = (path) => {
-  if (path === '/') return 'client/src/pages/home.tsx';
-  if (path === '/terms') return 'client/src/pages/terms.tsx';
-  if (path === '/privacy-policy') return 'client/src/pages/privacy-policy.tsx';
-  if (path === '/faq' || path === '/how-it-works' || path === '/live-transfers' || path === '/sales-closers') return 'client/src/pages/public-page.tsx';
-  if (['/appointment-setting-for-home-services', '/cold-calling-for-plumbers', '/answering-service-for-plumbers', '/appointment-setting-for-hvac', '/appointment-setting-for-real-estate', '/inbound-support-for-law-firms'].includes(path)) {
-    return 'client/src/pages/vertical-services.tsx';
-  }
-  return `client/src/pages/${path.slice(1)}.tsx`;
+  if (path === '/terms') return ['content/legal/terms-of-service.md'];
+  if (path === '/privacy-policy') return ['content/legal/privacy-policy.md'];
+  if (path.startsWith('/victorysync-vs-')) return ['client/src/site/content/compare.js'];
+  return ['client/src/site/templates.js', 'client/src/site/content/copy.js'];
 };
 
 const paths = new Set(publicRoutes.map((route) => route.path));
@@ -26,7 +22,7 @@ const today = new Date().toISOString().slice(0, 10);
 const lastModified = (path) => {
   const source = routeSource(path);
   try {
-    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', source], { cwd: root, encoding: 'utf8' }).trim();
+    const date = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...source], { cwd: root, encoding: 'utf8' }).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
   } catch { /* Deployment source may not include Git history. */ }
   return today;

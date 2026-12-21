@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { publicRoutes } from '../../../scripts/route-manifest.mjs';
 import { CMS_ADMIN_GITHUB_ID, CMS_FILE, CMS_OWNER, CMS_REPO, emptyContent, safeAttribute, safeContent, safeUrl, type CmsBlock, type CmsContent, type ElementEdit, type SeoEdit } from '@/lib/cms';
 
-const pages = [
-  '/', '/services', '/inbound-support', '/appointment-setting', '/cold-calling', '/ai-automation',
-  '/pricing', '/platform', '/about-us', '/contact', '/book-call', '/help-center',
-  '/privacy-policy', '/terms', '/appointment-setting-for-home-services', '/cold-calling-for-plumbers',
-  '/appointment-setting-for-real-estate', '/inbound-support-for-law-firms',
-  '/dashboard',
-];
+const pages = [...publicRoutes.map((route) => route.path), '/dashboard'];
 const api = `https://api.github.com/repos/${CMS_OWNER}/${CMS_REPO}`;
 const fileApi = `${api}/contents/${CMS_FILE}`;
 const draftKey = 'victorysync-cms-draft-v1';

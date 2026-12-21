@@ -27,10 +27,12 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    manifest: true,
     rollupOptions: {
       input: {
         main: path.resolve(import.meta.dirname, "client", "index.html"),
         cms: path.resolve(import.meta.dirname, "client", "cms.html"),
+        site: path.resolve(import.meta.dirname, "client", "src", "site", "runtime.js"),
       },
       output: {
         manualChunks(id) {

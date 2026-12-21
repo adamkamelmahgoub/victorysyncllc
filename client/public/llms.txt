@@ -59,6 +59,30 @@ VictorySync is a Close CRM partner.
 - [HVAC Appointment Setting](https://www.victorysync.com/appointment-setting-for-hvac): Lead qualification and service appointment booking for HVAC companies.
 - [Real Estate Appointment Setting](https://www.victorysync.com/appointment-setting-for-real-estate): Lead follow-up for real estate teams.
 - [Inbound Support for Law Firms](https://www.victorysync.com/inbound-support-for-law-firms): Firm-approved intake and call routing.
+- [Call Center Services](https://www.victorysync.com/call-center-services): Outsourced inbound and outbound call center services.
+- [SEO Services](https://www.victorysync.com/seo-services): SEO and Google Maps work for service businesses.
+- [Google Ads Management](https://www.victorysync.com/google-ads-management): Google Ads run by the same team that calls the leads.
+- [HVAC Answering Service](https://www.victorysync.com/answering-service-for-hvac): Live call answering and booking for HVAC companies.
+- [Answering Service for Electricians](https://www.victorysync.com/answering-service-for-electricians): Live call answering and booking for electricians.
+- [Answering Service for Law Firms](https://www.victorysync.com/answering-service-for-law-firms): Call answering and intake for law firms.
+- [Plumber Marketing](https://www.victorysync.com/plumber-marketing): Google Maps, ads and follow-up for plumbing companies.
+- [HVAC Marketing](https://www.victorysync.com/hvac-marketing): Google Maps, ads and follow-up for HVAC companies.
+- [Roofing Appointment Setting](https://www.victorysync.com/roofing-appointment-setting): Lead follow-up and booked inspections for roofers.
+- [Real Estate Inside Sales](https://www.victorysync.com/real-estate-appointment-setting): Calling, follow-up and booking for real estate leads.
+- [SaaS Appointment Setting](https://www.victorysync.com/saas-appointment-setting): Outsourced SDR work and booked demos for SaaS companies.
+- [Lead Reactivation](https://www.victorysync.com/lead-reactivation-service): Calls to the old leads already in your CRM.
+- [In-House Receptionist vs Outsourced](https://www.victorysync.com/in-house-receptionist-vs-outsourced): Comparison of hiring in-house and using an outsourced team.
+- [AI Receptionist vs Answering Service](https://www.victorysync.com/ai-receptionist-vs-answering-service): Comparison of AI receptionists and live answering.
+- [VictorySync vs Smith.ai](https://www.victorysync.com/victorysync-vs-smith-ai): Side-by-side comparison of VictorySync and Smith.ai, with sources.
+- [VictorySync vs Ruby](https://www.victorysync.com/victorysync-vs-ruby): Side-by-side comparison of VictorySync and Ruby, with sources.
+- [VictorySync vs PATLive](https://www.victorysync.com/victorysync-vs-patlive): Side-by-side comparison of VictorySync and PATLive, with sources.
+- [VictorySync vs AnswerConnect](https://www.victorysync.com/victorysync-vs-answerconnect): Side-by-side comparison of VictorySync and AnswerConnect, with sources.
+- [VictorySync vs Nexa](https://www.victorysync.com/victorysync-vs-nexa): Side-by-side comparison of VictorySync and Nexa, with sources.
+- [VictorySync vs Scorpion](https://www.victorysync.com/victorysync-vs-scorpion): Side-by-side comparison of VictorySync and Scorpion, with sources.
+- [VictorySync vs Blue Corona](https://www.victorysync.com/victorysync-vs-blue-corona): Side-by-side comparison of VictorySync and Blue Corona, with sources.
+- [VictorySync vs Hook Agency](https://www.victorysync.com/victorysync-vs-hook-agency): Side-by-side comparison of VictorySync and Hook Agency, with sources.
+- [VictorySync vs WebFX](https://www.victorysync.com/victorysync-vs-webfx): Side-by-side comparison of VictorySync and WebFX, with sources.
+- [VictorySync vs Thryv](https://www.victorysync.com/victorysync-vs-thryv): Side-by-side comparison of VictorySync and Thryv, with sources.
 
 ## Contact
 

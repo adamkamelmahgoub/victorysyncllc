@@ -3,6 +3,10 @@ export interface SiteFacts {
   brandName: string;
   alternateNames: readonly string[];
   phoneUS: string;
+  /** Second US line, used on the phone action bar, the footer and the industry pages. */
+  phoneUS2: string;
+  /** Where "Book a call" goes. Replace with the Google Calendar appointment page when it is ready. */
+  bookingUrl: string;
   whatsapp: string;
   email: string;
   address: string;
@@ -29,6 +33,8 @@ export const siteFacts: SiteFacts = {
   brandName: 'VictorySync',
   alternateNames: ['Victory Sync', 'Victory Sync LLC', 'VictorySync LLC'],
   phoneUS: '+1-848-216-1220',
+  phoneUS2: '+1-732-328-6846',
+  bookingUrl: 'https://calendly.com/adam-victorysync/victorysync-consultation',
   whatsapp: '+20-107-039-4707',
   email: 'info@victorysync.com',
   address: '11 Brookside Road, Millstone Township, NJ 08510',

@@ -1,4 +1,4 @@
-﻿# VictorySync website CMS
+# VictorySync website CMS
 
 ## Sign in
 
@@ -14,8 +14,8 @@ Choose a page from the left, then click an element in the preview. Hold **Alt** 
 
 The Sections tab adds, edits, reorders, and removes additional page sections below the existing page content. The SEO tab edits page title and description. The Media tab uploads images and sets the selected image URL. A draft is saved in this browser's local storage until it is published or discarded.
 
-**Publish changes** commits `client/public/cms/content.json` to `main`. Vercel builds the site again. The prerender step applies published edits to marketing pages so they appear in raw HTML. GitHub file history provides earlier versions. The CMS checks the file SHA and refuses to overwrite another editor's changes.
+**Publish changes** commits `client/public/cms/content.json` to `main`. Vercel builds the site again. `scripts/generate-pages.mjs` applies published edits to the public pages so they appear in raw HTML. GitHub file history provides earlier versions. The CMS checks the file SHA and refuses to overwrite another editor's changes.
 
 ## Scope
 
-The visual editor covers rendered elements on the listed pages. It cannot create a new React component, change application logic, add a new form field that the server processes, or alter checkout behavior; those changes still require code. DOM selector keys can change after a substantial layout code change, so review published edits after such changes. The `/cms` and `/cms.html` routes are protected by Vercel middleware and excluded from search indexing. Published CMS content remains public so the website can display it.
+The visual editor covers rendered elements on the listed pages. Public pages come from the templates in `client/src/site`. The editor cannot create a new template, change application logic, add a new form field that the server processes, or alter checkout behavior; those changes still require code. DOM selector keys can change after a substantial layout code change, so review published edits after such changes. The `/cms` and `/cms.html` routes are protected by Vercel middleware and excluded from search indexing. Published CMS content remains public so the website can display it.

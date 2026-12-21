@@ -17,6 +17,15 @@
   ],
   "headers": [
     {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
       "source": "/(cms|cms.html)",
       "headers": [
         {
@@ -30,7 +39,7 @@
       ]
     },
     {
-      "source": "/(login|register|signup|checkout|dashboard|cms|cms.html)",
+      "source": "/(login|register|signup|checkout|dashboard|app.html|cms|cms.html)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -78,7 +87,7 @@
     { "source": "/lead-reactivation-service", "destination": "/lead-reactivation-service/index.html" },
     { "source": "/in-house-receptionist-vs-outsourced", "destination": "/in-house-receptionist-vs-outsourced/index.html" },
     { "source": "/ai-receptionist-vs-answering-service", "destination": "/ai-receptionist-vs-answering-service/index.html" },
-    { "source": "/(login|register|signup|checkout|dashboard)", "destination": "/index.html" },
+    { "source": "/(login|register|signup|checkout|dashboard)", "destination": "/app.html" },
     { "source": "/_hcms/:path*", "destination": "https://149614201.hs-sites-eu1.com/_hcms/:path*" },
     { "source": "/hs/:path*", "destination": "https://149614201.hs-sites-eu1.com/hs/:path*" },
     { "source": "/blog", "destination": "https://149614201.hs-sites-eu1.com/blog-index" },

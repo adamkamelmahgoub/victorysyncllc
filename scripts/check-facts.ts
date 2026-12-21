@@ -1,7 +1,6 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { nullFactEffects, siteFacts } from '../client/src/config/siteFacts';
-import { PAGES } from '../pages.js';
 
 const builtDir = resolve(import.meta.dirname, '..', 'dist', 'public');
 
@@ -22,7 +21,11 @@ function htmlFiles(directory: string): string[] {
 const prohibited = ['24/7', '24 hours a day', '60% savings', 'up to 60%', '40–60%', '40-60%', 'money-back', 'self-learning', 'WFM/WFO', 'TBD'];
 const files = htmlFiles(builtDir);
 const failures: string[] = [];
-const suppliedSeoPages = new Set(PAGES.map((page) => `/${page.slug}`));
+const suppliedSeoPages = new Set([
+  'answering-service-for-plumbers', 'answering-service-for-hvac', 'plumber-marketing', 'hvac-marketing', 'roofing-appointment-setting',
+  'answering-service-for-electricians', 'answering-service-for-law-firms', 'real-estate-appointment-setting', 'saas-appointment-setting',
+  'lead-reactivation-service', 'in-house-receptionist-vs-outsourced', 'ai-receptionist-vs-answering-service',
+].map((slug) => `/${slug}`));
 suppliedSeoPages.add('/clients'); // Client-provided profile copy includes Pro Restoration's stated coverage.
 for (const file of files) {
   const html = readFileSync(file, 'utf8');
@@ -31,6 +34,8 @@ for (const file of files) {
   for (const phrase of prohibited) {
     // These pages use the supplied copy verbatim; the claim audit applies to site-authored copy.
     if (phrase === '24/7' && suppliedSeoPages.has(route)) continue;
+    // Competitor pages state what the other company offers, with a source.
+    if (['24/7', 'money-back'].includes(phrase) && route.startsWith('/victorysync-vs-')) continue;
     if (html.toLowerCase().includes(phrase.toLowerCase())) failures.push(`${file}: ${phrase}`);
   }
   // Check the placeholder syntax so normal legal wording such as "to confirm" is allowed.
