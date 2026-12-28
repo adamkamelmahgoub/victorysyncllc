@@ -27,6 +27,7 @@ export const publicRoutes = [
   { path: '/appointment-setting-for-real-estate', label: 'Real Estate Appointment Setting', summary: 'Lead follow-up for real estate teams.', priority: '0.8' },
   { path: '/inbound-support-for-law-firms', label: 'Inbound Support for Law Firms', summary: 'Firm-approved intake and call routing.', priority: '0.8' },
   { path: '/call-center-services', label: 'Call Center Services', summary: 'Outsourced inbound and outbound call center services.', priority: '0.9' },
+  { path: '/outsourced-receptionist', label: 'Outsourced Receptionist', summary: 'A trained person answers your calls in your business name, books appointments and transfers calls.', priority: '0.9' },
   { path: '/seo-services', label: 'SEO Services', summary: 'SEO and Google Maps work for service businesses.', priority: '0.8' },
   { path: '/google-ads-management', label: 'Google Ads Management', summary: 'Google Ads run by the same team that calls the leads.', priority: '0.8' },
   { path: '/answering-service-for-hvac', label: 'HVAC Answering Service', summary: 'Live call answering and booking for HVAC companies.', priority: '0.8' },

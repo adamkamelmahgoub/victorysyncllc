@@ -35,7 +35,7 @@ export const QZ=[
 
 /* ---------- numbers ---------- */
 export const money=n=>'$'+Math.round(n).toLocaleString('en-US'),num=n=>Math.round(n).toLocaleString('en-US');
-export const calcVals=(o,v)=>{let m,s1,s2;if(o.kind==='react'){const r=v[0]*v[1]/100,d=r*v[2]/100;m=d*v[3];s1=num(r);s2=num(d)}else{const l=o.kind==='missed'?v[0]*4.33*v[1]/100:v[0]*v[1]/100;m=o.kind==='missed'?l*v[2]:l*v[2]/100*v[3];s1=num(l);s2=money(m*12)}return [money(m),s1,s2]};
+export const calcVals=(o,v,rate)=>{let m,s1,s2;if(o.kind==='desk'){const w=v[0]*v[1]*(1+v[2]/100);m=v[0]*rate*52/12;s1=money(w*52/12);s2=money(w*52)}else if(o.kind==='react'){const r=v[0]*v[1]/100,d=r*v[2]/100;m=d*v[3];s1=num(r);s2=num(d)}else{const l=o.kind==='missed'?v[0]*4.33*v[1]/100:v[0]*v[1]/100;m=o.kind==='missed'?l*v[2]:l*v[2]/100*v[3];s1=num(l);s2=money(m*12)}return [money(m),s1,s2]};
 export const unit=(x,n)=>x[5]==='$'?money(n):num(n)+x[5];
 export const billVals=(v,rate)=>v===null?['Ask Ruby','n/a','n/a']:[money(v),String(Math.floor(v/rate)),String(Math.round(v/rate*12/52))];
 export const quizQ=i=>{const q=QZ[i];return `<div class="qi"><p class="mut">Question ${i+1} of ${QZ.length}</p><h3>${q.q}</h3><div class="qa">${q.a.map((x,k)=>`<button data-qa="${k}">${x[0]}</button>`).join('')}</div>${i?'<button class="lnk qb" data-qb>Back</button>':''}</div>`};

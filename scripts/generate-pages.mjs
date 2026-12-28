@@ -60,7 +60,7 @@ function numbers(html, key) {
     const o = key === 'home' ? HC : VS.B[key];
     const v = o.calc.map((x) => x[4]);
     o.calc.forEach((x, i) => { html = put(html, `k${i}o`, unit(x, x[4])); });
-    calcVals(o, v).forEach((x, i) => { html = put(html, ['c-main', 'c-s1', 'c-s2'][i], x); });
+    calcVals(o, v, rate).forEach((x, i) => { html = put(html, ['c-main', 'c-s1', 'c-s2'][i], x); });
   }
   if (html.includes('id="vcalc"')) {
     const type = VSX.by[key].calc;

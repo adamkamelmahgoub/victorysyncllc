@@ -3,6 +3,7 @@ import {ANSWERS} from './content/answers.js';
 import {VS} from './content/copy.js';
 import {VSEO} from './content/seo.js';
 import {VSX} from './content/compare.js';
+import './content/receptionist.js';
 import {e,S,WA,SV,JS,opt,IND,NEED,auditForm,HC,QZ,boardH,quizQ} from './shared.js';
 import {siteFacts} from '../config/siteFacts.ts';
 const BOOK=siteFacts.bookingUrl;
@@ -34,7 +35,7 @@ const PROF=[['Clutch','Our company profile','https://clutch.co/profile/victorysy
 const WHO=[['Home services',[['Plumbers','answering-service-for-plumbers'],['HVAC','answering-service-for-hvac'],['Electricians','answering-service-for-electricians'],['Roofing','roofing-appointment-setting'],['Plumber marketing','plumber-marketing'],['HVAC marketing','hvac-marketing']]],
 ['Professional services',[['Law firms','answering-service-for-law-firms'],['Real estate','real-estate-appointment-setting']]],
 ['Sales teams',[['SaaS appointment setting','saas-appointment-setting'],['Lead reactivation','lead-reactivation-service']]]];
-const FOOT=[['Services',[['Call center services','call-center-services'],['SEO services','seo-services'],['Google Ads','google-ads-management'],['Inbound support','inbound-support'],['Appointment setting','appointment-setting'],['Cold calling','cold-calling'],['Live transfers','live-transfers'],['Sales closers','sales-closers'],['AI automation','ai-automation'],['Digital marketing','digital-marketing']]],
+const FOOT=[['Services',[['Call center services','call-center-services'],['SEO services','seo-services'],['Google Ads','google-ads-management'],['Outsourced receptionist','outsourced-receptionist'],['Inbound support','inbound-support'],['Appointment setting','appointment-setting'],['Cold calling','cold-calling'],['Live transfers','live-transfers'],['Sales closers','sales-closers'],['AI automation','ai-automation'],['Digital marketing','digital-marketing']]],
 ['Industries',[['Home services','appointment-setting-for-home-services'],['Plumber answering','answering-service-for-plumbers'],['Plumber outreach','cold-calling-for-plumbers'],['HVAC','appointment-setting-for-hvac'],['Real estate','appointment-setting-for-real-estate'],['Law firms','inbound-support-for-law-firms'],['Roofing','roofing-appointment-setting'],['SaaS','saas-appointment-setting']]],
 ['Company',[['About','about-us'],['How it works','how-it-works'],['Clients','clients'],['Pricing','pricing'],['Contact','contact'],['Reviews','reviews'],['Platform','platform']]],
 ['Resources',[['FAQ','faq'],['Help center','help-center'],['Privacy policy','privacy-policy'],['Terms of service','terms']]],
@@ -64,7 +65,7 @@ const profiles=()=>`<div class="profs">${PROF.map(p=>`<a class="tile prof" href=
 /* ---------- pages ---------- */
 const P={},HI=t=>[HOME[HOME.indexOf(t)],HOME[HOME.indexOf(t)+1]];
 
-const calcH=o=>`<div class="est" id="calc"><div>${o.calc.map((c,i)=>`<div class="rng"><label for="k${i}">${e(c[0])} <output id="k${i}o"></output></label><input type="range" id="k${i}" min="${c[1]}" max="${c[2]}" step="${c[3]}" value="${c[4]}"></div>`).join('')}<button class="btn" data-open="audit" style="margin-top:.5rem">Find out where they go</button></div>
+const calcH=o=>`<div class="est" id="calc"><div>${o.calc.map((c,i)=>`<div class="rng"><label for="k${i}">${e(c[0])} <output id="k${i}o"></output></label><input type="range" id="k${i}" min="${c[1]}" max="${c[2]}" step="${c[3]}" value="${c[4]}"></div>`).join('')}<button class="btn" data-open="audit" style="margin-top:.5rem">${e(o.btn||'Find out where they go')}</button></div>
 <div aria-live="polite"><p class="mut">${e(o.out[0])}</p><div class="tot" id="c-main"></div><p class="mut">${e(o.out[1].replace('/ ','per '))}</p><div class="duo"><div><b id="c-s1"></b><span>${e(o.out[2])}</span></div><div><b id="c-s2"></b><span>${e(o.out[3])}</span></div></div><p class="mut" style="font-size:.9375rem;margin-top:1.25rem">${e(o.out[4])}</p></div></div>`;
 /* Real client quotes or results go here. The section stays hidden until there is at least one:
    {quote:'...',name:'...',company:'Level Roofing',result:'...'} */
@@ -173,7 +174,7 @@ return hero({kh:1,kick:o.kicker,h1:o.h1,sub:o.intro,w:'18ch',acts:A2,extra:`<div
 <div class="sec t0"><div class="wrap">${head(o.callTitle,o.callSub)}<div class="callg">
 <div class="tile auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span class="badge ex">Call transcript, example</span><button class="btn sec2 sm" data-replay>Replay</button></div><div class="chat" id="chat" style="margin-top:.75rem">${o.call.map(c=>`<div class="bub ${c[0]==='a'?'a':'c'}"><small>${c[0]==='a'?'Victory Sync agent':'Caller'}</small>${e(c[1])}</div>`).join('')}</div></div>
 <div class="tile auto vi"><h3>Call summary, sent to you</h3><dl class="kv">${o.summary.map(x=>`<dt>${e(x[0])}</dt><dd>${e(x[1])}</dd>`).join('')}</dl><p style="font-size:.9375rem;margin-top:auto;padding-top:1rem">${e(o.callNote)}</p></div></div></div></div>
-<div class="sec t0"><div class="wrap">${head(o.sysTitle,null,o.sysEyebrow)}<div class="tblw"><table class="tbl"><thead><tr><th>${e(o.sysCols[0])}</th><th>${e(o.sysCols[1])}</th></tr></thead><tbody>${o.sys.map(r=>`<tr><th scope="row">${e(r[0])}</th><td style="color:var(--slate-12)">${e(r[1])}</td></tr>`).join('')}</tbody></table></div></div></div>
+<div class="sec t0"><div class="wrap">${head(o.sysTitle,null,o.sysEyebrow)}<div class="tblw${o.fit?' fit':''}"><table class="tbl"><thead><tr><th>${e(o.sysCols[0])}</th><th>${e(o.sysCols[1])}</th></tr></thead><tbody>${o.sys.map(r=>`<tr><th scope="row">${e(r[0])}</th><td style="color:var(--slate-12)">${e(r[1])}</td></tr>`).join('')}</tbody></table></div></div></div>
 <div class="sec t0" style=";">${AUR()}<div class="wrap" style="position:relative">${head(o.calcTitle,o.calcSub)}
 ${calcH(o)}</div></div>
 <div class="sec"><div class="wrap">${head('Live in days, proven in weeks.')}<div class="bento">${VS.start.map((x,i)=>`<div class="tile s3 auto"><div class="num" style="font-size:clamp(2.5rem,4.5vw,3.75rem)">${i+1}</div><h3>${e(x[0])}</h3><p style="max-width:none">${e(x[1])}</p></div>`).join('')}</div></div></div>
