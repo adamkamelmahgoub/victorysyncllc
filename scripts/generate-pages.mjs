@@ -6,6 +6,7 @@ import { publicRoutes } from './route-manifest.mjs';
 import { siteFacts, siteOrigin, phoneHref, whatsappHref, postalAddress } from '../client/src/config/siteFacts.ts';
 import { VS } from '../client/src/site/content/copy.js';
 import { VSEO } from '../client/src/site/content/seo.js';
+import { answerFaq } from '../client/src/site/content/answers.js';
 import { VSX } from '../client/src/site/content/compare.js';
 import { P, tplA, tplB, tplC, footer, hero, FAQ, AUR } from '../client/src/site/templates.js';
 import { e, HC, calcVals, unit, billVals } from '../client/src/site/shared.js';
@@ -128,8 +129,9 @@ function search(key) {
     graph.push({ '@type': 'BreadcrumbList', itemListElement: [['Home', `${siteOrigin}/`], [name, url]].map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b[0], item: b[1] })) });
   }
   if ((VS.A[key] && !['about-us', 'platform'].includes(key)) || VS.B[key]) graph.push({ '@type': 'Service', name, description: desc, url, provider: ORG, areaServed: country });
-  const faq = c ? c.f : VS.A[key]?.faq || VS.B[key]?.faq || VS.C[key]?.faq || (key === 'faq' ? FAQ : null);
-  if (faq) graph.push({ '@type': 'FAQPage', mainEntity: faq.map((q) => ({ '@type': 'Question', name: q[0], acceptedAnswer: { '@type': 'Answer', text: q[1] } })) });
+  const own = c ? c.f : VS.A[key]?.faq || VS.B[key]?.faq || VS.C[key]?.faq || (key === 'faq' ? FAQ : null);
+  const faq = [...answerFaq(key), ...(own || [])];
+  if (faq.length) graph.push({ '@type': 'FAQPage', mainEntity: faq.map((q) => ({ '@type': 'Question', name: q[0], acceptedAnswer: { '@type': 'Answer', text: q[1] } })) });
   const meta = [['name', 'description', desc], ['property', 'og:title', title], ['property', 'og:description', desc], ['property', 'og:url', url], ['name', 'twitter:title', title], ['name', 'twitter:description', desc]];
   return {
     title,

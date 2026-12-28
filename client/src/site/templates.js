@@ -1,4 +1,5 @@
 /* Page templates from the approved design. They run at build time and return plain HTML. */
+import {ANSWERS} from './content/answers.js';
 import {VS} from './content/copy.js';
 import {VSEO} from './content/seo.js';
 import {VSX} from './content/compare.js';
@@ -48,6 +49,8 @@ const head=(t,s,raw)=>`<div class="head"><h2>${e(t)}</h2>${s?`<p>${raw?s:e(s)}</
 const cta=(t,s,b)=>`<div class="band"><div class="wrap"><h2>${e(t)}</h2><div class="r"><p>${e(s)}</p><div class="acts">${b||`<button class="btn inv" data-open="audit">Get my free audit</button><button class="btn out" data-open="call">Book a call</button>`}</div></div></div></div>`;
 const CTA=()=>cta('Tell us where the handoff breaks down.','We’ll review your current lead flow, customer experience, and next practical step.');
 const faqH=a=>`<div class="faq">${a.map((q,i)=>`<details${i?'':' open'}><summary>${e(q[0])}</summary><p>${e(q[1])}</p></details>`).join('')}</div>`;
+/* Searchers' own questions, answered right under the hero. */
+const ansH=k=>ANSWERS[k]?`<div class="wrap ans">${ANSWERS[k].map(([q,a,more,links])=>`<div class="qa"><h2>${e(q)}</h2><div><p>${e(a)}</p>${more?`<p class="m">${e(more)}</p>`:''}${links?`<p class="m">${links.map(l=>`<a class="src" href="${l[1]}">${e(l[0])}</a>`).join(' &middot; ')}</p>`:''}</div></div>`).join('')}</div>`:'';
 const bento=()=>`<div class="bento">${SV.map(s=>`<a class="tile ${s[4]}" href="/${s[0]}">${ic(s[3])}<h3>${e(s[1])}</h3><p>${e(s[2])}</p></a>`).join('')}</div>`;
 const steps3=a=>`<div class="bento">${a.map((x,i)=>`<div class="tile s2"><div class="num">${i+1}</div><h3>${e(x[0])}</h3><p>${e(x[1])}</p></div>`).join('')}</div>`;
 const relP=a=>`<div class="pills">${a.filter(x=>x[1]).map(x=>`<a class="pill" href="/${x[1]}">${e(x[0])}</a>`).join('')}</div>`;
@@ -158,14 +161,14 @@ P['book-call']=()=>{const R=RAW['book-call'];return `<div class="ph home">${AUR(
 
 const clocks=()=>`<div class="wrap" style="padding-bottom:1rem"><div class="bento"><div class="tile s3"><p style="font-size:.9375rem">Right now in</p><h3>Millstone Township, New Jersey</h3><div class="clk" id="ck-nj">9:00</div><p>Headquarters and account management</p><i class="orb" style="--c:var(--sky-8)"></i></div>
 <div class="tile s3 dark"><p style="font-size:.9375rem">Right now in</p><h3>Cairo, Egypt</h3><div class="clk" id="ck-ca">4:00</div><p>Trained agent team</p><i class="orb"></i></div></div></div>`;
-function tplA(k){const o=VS.A[k],svc=SV.find(s=>s[0]===k);return hero({kick:VSEO[k]&&VSEO[k][2]||o.faq?'':o.kicker,h1:o.h1,sub:o.intro,w:'17ch',acts:`<button class="btn" data-open="audit">Get my free audit</button><button class="btn sec2" data-open="call" data-svc="${svc?e(svc[1]):''}">Book a call</button>`})+(k==='about-us'?clocks():'')+
+function tplA(k){const o=VS.A[k],svc=SV.find(s=>s[0]===k);return hero({kick:VSEO[k]&&VSEO[k][2]||o.faq?'':o.kicker,h1:o.h1,sub:o.intro,w:'17ch',acts:`<button class="btn" data-open="audit">Get my free audit</button><button class="btn sec2" data-open="call" data-svc="${svc?e(svc[1]):''}">Book a call</button>`})+(k==='about-us'?clocks():'')+ansH(k)+
 `<div class="wrap">${head('What the work looks like')}${steps3(o.work)}</div>
 <div class="sec"><div class="wrap"><div class="ctab dark" style="text-align:left;padding:clamp(2rem,5vw,4rem)">${AUR()}<h2 style="margin:0;max-width:20ch;font-size:clamp(1.875rem,4.2vw,3.25rem)">${e(o.scopeTitle)}</h2><p style="margin:.875rem 0 1.75rem">${e(o.scopeSub)}</p><div class="pills" style="justify-content:flex-start">${o.scope.map(x=>`<span class="pill">${e(x)}</span>`).join('')}</div></div></div></div>
 ${o.proc?`<div class="sec t0"><div class="wrap">${head(o.procTitle,o.procSub)}<div class="bento">${o.proc.map((x,i)=>`<div class="tile s3"><div class="num" style="font-size:clamp(2.5rem,4.5vw,3.75rem)">${i+1}</div><h3>${e(x[0])}</h3><p style="max-width:none">${e(x[1])}</p><span class="badge" style="align-self:flex-start;margin-top:auto">What you see: ${e(x[2])}</span></div>`).join('')}</div></div></div>`:''}
 ${o.faq?`<div class="sec t0"><div class="wrap">${head(o.kicker+': common questions')}${faqH(o.faq)}</div></div>`:''}<div class="sec t0"><div class="wrap">${head('Related pages')}${relP(o.rel)}</div></div>`+CTA()}
 
 function tplB(k){const o=VS.B[k],m=o.mock,call='tel:+17323286846';
-return hero({kh:1,kick:o.kicker,h1:o.h1,sub:o.intro,w:'18ch',acts:A2,extra:`<div class="pills" style="margin-top:1.5rem">${o.chips.map(x=>`<span class="pill" style="font-size:.875rem;padding:.5rem .875rem;background:rgba(255,255,255,.6)">${e(x)}</span>`).join('')}</div>`,card:`<div class="mock"><div class="top"><span>${e(m[0])}</span><span class="badge ex">Example</span></div><b>${e(m[2])}</b><q>${e(m[3])}</q><div class="res">${e(m[5])}</div></div>`})+
+return hero({kh:1,kick:o.kicker,h1:o.h1,sub:o.intro,w:'18ch',acts:A2,extra:`<div class="pills" style="margin-top:1.5rem">${o.chips.map(x=>`<span class="pill" style="font-size:.875rem;padding:.5rem .875rem;background:rgba(255,255,255,.6)">${e(x)}</span>`).join('')}</div>`,card:`<div class="mock"><div class="top"><span>${e(m[0])}</span><span class="badge ex">Example</span></div><b>${e(m[2])}</b><q>${e(m[3])}</q><div class="res">${e(m[5])}</div></div>`})+ansH(k)+
 `<div class="sec t0" style=""><div class="wrap">${head(o.leakTitle,null,o.leakEyebrow)}<div class="bento">${o.leaks.map((x,i)=>`<div class="tile s2${i===1?' dark':''}"><h3>${e(x[0])}</h3><p>${e(x[1])}</p>${i===1?'<i class="orb"></i>':''}</div>`).join('')}</div></div></div>
 <div class="sec t0"><div class="wrap">${head(o.callTitle,o.callSub)}<div class="callg">
 <div class="tile auto"><div style="display:flex;justify-content:space-between;align-items:center;gap:1rem"><span class="badge ex">Call transcript, example</span><button class="btn sec2 sm" data-replay>Replay</button></div><div class="chat" id="chat" style="margin-top:.75rem">${o.call.map(c=>`<div class="bub ${c[0]==='a'?'a':'c'}"><small>${c[0]==='a'?'Victory Sync agent':'Caller'}</small>${e(c[1])}</div>`).join('')}</div></div>
@@ -179,7 +182,7 @@ ${calcH(o)}</div></div>
 <div class="sec t0"><div class="wrap">${head('Related services')}${relP(o.rel.map(r=>[VS.titles[r],r]))}</div></div>
 ${cta(o.cta[0],o.cta[1])}`}
 
-function tplC(k){const o=VS.C[k];return hero({kick:o.kicker,h1:o.h1,sub:o.intro,w:'17ch',acts:A2})+
+function tplC(k){const o=VS.C[k];return hero({kick:o.kicker,h1:o.h1,sub:o.intro,w:'17ch',acts:A2})+ansH(k)+
 `<div class="wrap">${head('How they compare.')}<div class="tblw"><table class="tbl"><thead><tr><th><span class="vh">What to compare</span></th><th>${e(o.a)}</th><th>${e(o.b)}</th></tr></thead><tbody>${o.rows.map(r=>`<tr><th scope="row">${e(r[0])}</th><td>${e(r[1])}</td><td>${e(r[2])}</td></tr>`).join('')}</tbody></table></div></div>
 <div class="sec"><div class="wrap">${head('When each one makes sense.')}<div class="bento">${o.choose.map((c,i)=>`<div class="tile s3${i?' dark':''}"><h3>${e(c[0])}</h3><ul class="list">${c[1].map(x=>`<li class="ck">${e(x)}</li>`).join('')}</ul>${i?'<i class="orb"></i>':''}</div>`).join('')}</div></div></div>
 <div class="sec t0"><div class="wrap">${head('What owners ask us first.')}${faqH(o.faq)}</div></div>
