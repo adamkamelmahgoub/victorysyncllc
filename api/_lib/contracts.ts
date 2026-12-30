@@ -61,11 +61,14 @@ export async function listDrafts(): Promise<Draft[]> {
   for (let i = 0; i < files.length; i += 30) out.push(...await Promise.all(files.slice(i, i + 30).map(async (f) => JSON.parse(await readContract(f, DRAFTS)) as Draft)));
   return out;
 }
+/** Which emails about unfinished sign ups went out, as `person_2026-12-30`. */
+export const listTold = async (): Promise<string[]> => (await names(DRAFTS, 'told', 1000)).map((n) => n.replace(/\.json$/, ''));
+export const rememberTold = (name: string) => put(`told/${name}.json`, 'application/json', '{}', DRAFTS);
 export { contractPDF };
 
 const FONT = "'Mona Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif";
 /** The website's look, built from tables and inline styles because mail apps drop everything else. Every value must already be escaped. */
-export function brandedEmail(o: { title: string; preview: string; body: string[]; rows?: [string, string][] }): string {
+export function brandedEmail(o: { title: string; preview: string; body: string[]; rows?: [string, string][]; team?: boolean }): string {
   const p = (t: string) => `<p style="margin:0 0 16px;font:400 16px/1.55 ${FONT};color:#0A0F1E">${t}</p>`;
   const rows = (o.rows || []).map(([a, b]) => `<tr><td style="padding:13px 0;border-top:1px solid #D5D8E3;font:400 15px/1.4 ${FONT};color:#565D74">${a}</td><td align="right" style="padding:13px 0;border-top:1px solid #D5D8E3;font:600 15px/1.4 ${FONT};color:#0A0F1E">${b}</td></tr>`).join('');
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${o.title}</title></head>
@@ -74,7 +77,7 @@ export function brandedEmail(o: { title: string; preview: string; body: string[]
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:600px;border-radius:24px;overflow:hidden;background:#FFFFFF">
 <tr><td style="padding:24px 32px"><a href="https://www.victorysync.com/" style="text-decoration:none;color:#0A0F1E"><img src="https://www.victorysync.com/vs-logo-email.png" width="40" height="30" alt="" style="vertical-align:middle;border:0"><span style="font:600 20px/30px ${FONT};letter-spacing:-.03em;color:#0A0F1E;vertical-align:middle;padding-left:10px">VictorySync</span></a></td></tr>
 <tr><td bgcolor="#0A0F1E" style="padding:40px 32px;background:#0A0F1E;border-bottom:4px solid #6A48F2"><h1 style="margin:0;font:600 32px/1.12 ${FONT};letter-spacing:-.04em;color:#FFFFFF">${o.title}</h1></td></tr>
-<tr><td style="padding:32px 32px 16px">${o.body.map(p).join('')}${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;border-bottom:1px solid #D5D8E3">${rows}</table>` : ''}${p('Questions? Reply to this email or call us at <a href="tel:+17323286846" style="color:#5230D6">(732) 328-6846</a>.')}</td></tr>
+<tr><td style="padding:32px 32px 16px">${o.body.map(p).join('')}${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;border-bottom:1px solid #D5D8E3">${rows}</table>` : ''}${o.team ? '' : p('Questions? Reply to this email or call us at <a href="tel:+17323286846" style="color:#5230D6">(732) 328-6846</a>.')}</td></tr>
 <tr><td bgcolor="#F5F6F9" style="padding:22px 32px;background:#F5F6F9;font:400 13px/1.5 ${FONT};color:#565D74">Victory Sync LLC, 11 Brookside Road, Millstone Township, NJ 08510<br><a href="https://www.victorysync.com/" style="color:#5230D6">victorysync.com</a></td></tr>
 </table></td></tr></table></body></html>`;
 }

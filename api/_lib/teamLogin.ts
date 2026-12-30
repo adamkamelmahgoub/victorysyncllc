@@ -32,7 +32,7 @@ export async function sendCode(address: string): Promise<{ cookie: string } | 'l
     const hour = `sent-${new Date().toISOString().slice(0, 13)}`, sent = await count(FOLDER, hour);
     // Two at the same moment want the same place, and only one gets it. So the limit holds.
     if (sent >= SENDS_AN_HOUR || !(await put(`${hour}/${sent + 1}.json`, 'application/json', '{}', FOLDER))) return 'later';
-    await mail({ to: [to], subject: 'Your VictorySync client page code', html: brandedEmail({ title: 'Your sign-in code', preview: 'Use it to open your private client pages.',
+    await mail({ to: [to], subject: 'Your VictorySync client page code', html: brandedEmail({ team: true, title: 'Your sign-in code', preview: 'Use it to open your private client pages.',
       body: [`<span style="font-size:30px;font-weight:600;letter-spacing:.08em">${code.slice(0, 4)} ${code.slice(4)}</span>`, `Enter this code on the page where you asked for it. It works once, for ${CODE_MINUTES} minutes.`, 'If you didn’t ask for it, ignore this email and don’t give the code to anyone.'] }) }, `team-code-${id}`);
   }
   return { cookie: cookie(PENDING, `${until}.${id}.${sign('code', `${until}.${id}.${code}`)}`, CODE_MINUTES * 60) };

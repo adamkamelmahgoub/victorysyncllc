@@ -7,6 +7,7 @@ import { day } from '../client/public/ads-and-calling/contract.js';
 import { today } from './_lib/auditLink.js';
 import { stripeCall } from './_lib/billing.js';
 import { contractPDF, listContracts, listDrafts, listLinks, readContract, readFile } from './_lib/contracts.js';
+import { about, newJersey, picks } from './_lib/describe.js';
 import { esc, privateHeaders, refuse, teamPage } from './_lib/team.js';
 
 const FILE = /^[a-z0-9-]+\.html$/;
@@ -24,7 +25,6 @@ async function all(path: string): Promise<any[]> {
 const link = (href: string, text: string) => /^https:\/\/([a-z0-9-]+\.)*stripe\.com\//.test(href || '') ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${text}</a>` : text;
 const INVOICE: Record<string, string> = { paid: 'Paid', open: 'Not paid', draft: 'Not sent yet', void: 'Cancelled', uncollectible: 'Not collected' };
 
-const picks = (q: any): string => [...q.monthly, ...q.setup.filter((l: [string, number]) => l[0].endsWith('one time'))].filter((l: [string, number]) => l[1] > 0).map((l: [string, number]) => esc(l[0])).join('<br>');
 const STOPPED = 'Didn’t sign';
 
 type Row = { company: string; person: string; status: string; tone: 'ok' | 'wait' | 'bad' | 'off'; note: string; order: string; files: string; money: string; at: number };
@@ -82,9 +82,9 @@ export async function GET(request: Request): Promise<Response> {
     seen.add(mail);
     if (d.link) used.add(d.link);
     if (signedAt(mail) >= at) continue;
-    const q = quote(d.order), unsure = missing.includes('orders and payments'), when = new Date(at).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    rows.push({ company: esc(w.company), person: [`${w.name}, ${w.title}`, w.email, w.phone, `${w.type[0].toUpperCase()}${w.type.slice(1)} in ${w.state}`, `Works in ${w.area}`, w.budget ? `Ad budget ${usd(w.budget * 100)} a month` : ''].filter(Boolean).map(esc).join('<br>'),
-      status: unsure ? 'Filled in details' : STOPPED, tone: 'off', note: `${unsure ? 'We couldn’t check if they signed.' : 'Filled in their details and stopped at the contract.'}<br>${when}, New Jersey time`,
+    const q = quote(d.order), unsure = missing.includes('orders and payments');
+    rows.push({ company: esc(w.company), person: [...[`${w.name}, ${w.title}`, w.email, w.phone].map(esc), ...about(w)].join('<br>'),
+      status: unsure ? 'Filled in details' : STOPPED, tone: 'off', note: `${unsure ? 'We couldn’t check if they signed.' : 'Filled in their details and stopped at the contract.'}<br>${newJersey(at)}, New Jersey time`,
       order: `${picks(q)}${q.perMonth ? `<br><b>${usd(q.perMonth)} a month</b>` : ''}`, files: '', money: `<ul><li><span>Setup, ${usd(q.today)}</span><span>Not paid</span></li></ul>`, at });
   }
   for (const l of links) if (!used.has(`${l.company}|${l.until}`)) rows.push({ company: esc(l.company), person: '', status: 'Not signed yet', tone: 'off', note: l.until >= today() ? `Half-price link works until ${day(`${l.until}T17:00:00Z`)}` : `Half-price link ended ${day(`${l.until}T17:00:00Z`)}`, order: '', files: '', money: '', at: Date.parse(l.until) - 7 * 864e5 });

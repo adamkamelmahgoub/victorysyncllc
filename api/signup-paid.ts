@@ -16,7 +16,7 @@ async function finish(session: any): Promise<void> {
   const mark = (what: string) => stripeCall(`checkout/sessions/${session.id}`, { [`metadata[${what}]`]: new Date().toISOString() });
   if (!m.billed) try { await startMonthly(session); await mark('billed'); } catch (error) {
     console.error('A monthly fee could not be started', error instanceof Error ? error.message : '');
-    await mail({ to: [TEAM], subject: `Set up the monthly fee for ${String(m.company).slice(0, 80)}`, html: brandedEmail({ title: 'A monthly fee needs you', preview: 'We couldn’t start it in Stripe.', body: [`${esc(m.company)} paid their setup, but Stripe didn’t let us start their monthly fee of $${(Number(m.monthly_cents) / 100).toLocaleString('en-US')}, first due ${day(Number(m.first_monthly) * 1000)}.`, 'We try again every day. If you get this email again tomorrow, start it by hand in Stripe.'] }) }, `monthly-${session.id}-${new Date().toISOString().slice(0, 10)}`).catch(() => {});
+    await mail({ to: [TEAM], subject: `Set up the monthly fee for ${String(m.company).slice(0, 80)}`, html: brandedEmail({ team: true, title: 'A monthly fee needs you', preview: 'We couldn’t start it in Stripe.', body: [`${esc(m.company)} paid their setup, but Stripe didn’t let us start their monthly fee of $${(Number(m.monthly_cents) / 100).toLocaleString('en-US')}, first due ${day(Number(m.first_monthly) * 1000)}.`, 'We try again every day. If you get this email again tomorrow, start it by hand in Stripe.'] }) }, `monthly-${session.id}-${new Date().toISOString().slice(0, 10)}`).catch(() => {});
   }
   if (m.mailed) return;
   const signed = await readContract(file), final = signed.replace(/<tr data-ours>[\s\S]*?<\/tr>/, () => ourSignature(new Date()));
