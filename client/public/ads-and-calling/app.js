@@ -174,9 +174,15 @@ document.addEventListener('click', e => {
 let was = false;
 function route() {
   // Stripe sends a paying client back here.
-  if (LIVE && new URLSearchParams(location.search).has('paid')) {
+  const session = new URLSearchParams(location.search).get('paid');
+  if (LIVE && session) {
     document.body.classList.add('su');
-    box.innerHTML = '<div class="in" style="padding-top:40px"><div class="end"><h2>You’re in</h2><p>Your payment went through, and your signed contract is in your email. We’ll be in touch to set up our first call, within 3 business days.</p></div></div>';
+    const tell = (h, p) => { box.innerHTML = `<div class="in" style="padding-top:40px"><div class="end" aria-live="polite"><h2>${h}</h2><p>${p}</p></div></div>` };
+    tell('Checking your payment', 'This takes a few seconds. Please keep this page open.');
+    fetch('/api/signup-paid', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session }) }).then(r => r.json()).catch(() => ({})).then(d => d.ok
+      ? tell('You’re in', 'Your payment went through, and your final contract with both signatures is in your email. We’ll be in touch to set up our first call, within 3 business days.')
+      : d.reason === 'unpaid' || d.reason === 'invalid' ? tell('We don’t see a payment yet', 'If you just paid, wait a minute and reload this page. You can also call us at <a href="tel:+17323286846">(732) 328-6846</a>.')
+      : tell('Your final copy is still on its way', 'We couldn’t finish it just now. Reload this page in a minute, or call us at <a href="tel:+17323286846">(732) 328-6846</a>.'));
     return;
   }
   const on = location.hash === '#signup'; document.body.classList.toggle('su', on); was = was || on;

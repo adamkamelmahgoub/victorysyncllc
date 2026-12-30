@@ -2,6 +2,7 @@
  *  Needs STRIPE_SECRET_KEY, RESEND_API_KEY and SUPABASE_SECRET_KEY in Vercel. Card details go to Stripe only, never through here. */
 import { createHash } from 'node:crypto';
 import { readAuditLink, stillOpen } from './_lib/auditLink.js';
+import { mailContract, saveContract } from './_lib/contracts.js';
 // The page and this file share one price list and one contract.
 // @ts-expect-error plain JavaScript, no types
 import { quote } from '../client/public/ads-and-calling/pricing.js';
@@ -9,9 +10,6 @@ import { quote } from '../client/public/ads-and-calling/pricing.js';
 import { contractHTML, INITIALS, VERSION, esc } from '../client/public/ads-and-calling/contract.js';
 
 const PAGE = '/ads-and-calling';
-const TEAM = 'info@victorysync.com';
-// A private folder in the VictorySync Supabase project. Nothing in it has a public address.
-const ARCHIVE = 'https://edsyhtlaqwiicxlzorca.supabase.co/storage/v1/object/signed-contracts';
 const recent = new Map<string, number[]>();
 const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const text = (value: unknown, max = 200) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -72,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const form = new URLSearchParams({
     mode: 'subscription', customer_email: who.email,
-    success_url: `${site}${PAGE}?paid=1`, cancel_url: `${site}${PAGE}${half ? `?audit=${encodeURIComponent(token)}` : ''}#signup`,
+    success_url: `${site}${PAGE}?paid={CHECKOUT_SESSION_ID}`, cancel_url: `${site}${PAGE}${half ? `?audit=${encodeURIComponent(token)}` : ''}#signup`,
     // The setup is charged now. The monthly fee starts 14 days after signing, as the contract says.
     'subscription_data[trial_period_days]': '14',
     'metadata[company]': who.company, 'metadata[signed_by]': signature, 'metadata[signed_at]': at.toISOString(), 'metadata[contract]': `${VERSION} ${fingerprint}`, 'metadata[contract_file]': file, 'metadata[order]': JSON.stringify(q.order),
@@ -94,21 +92,14 @@ export async function POST(request: Request): Promise<Response> {
 
   // No saved copy, no payment page. It never replaces a file that is already there.
   const close = () => stripe(`checkout/sessions/${session.id}/expire`, new URLSearchParams()).catch(() => {});
-  try {
-    const r = await fetch(`${ARCHIVE}/${file}`, { method: 'POST', headers: { apikey: saveKey, Authorization: `Bearer ${saveKey}`, 'Content-Type': 'text/html; charset=utf-8', 'x-upsert': 'false' }, body: contract, signal: AbortSignal.timeout(9000) });
-    if (!r.ok) throw new Error(String(r.status));
-  } catch (error) {
+  try { if (!(await saveContract(file, contract))) throw new Error('that file already exists'); } catch (error) {
     console.error('The signed contract could not be saved', error instanceof Error ? error.message : '');
     await close();
     return reply(502, { ok: false, reason: 'save' });
   }
   // No signed copy by email, no payment page: the client must always have the contract they pay for.
   try {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${mailKey}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(9000), body: JSON.stringify({
-      from: `Victory Sync <${TEAM}>`, to: [who.email], bcc: [TEAM], reply_to: TEAM, subject: 'Your signed agreement with Victory Sync',
-      html: `<p>Hi ${esc(who.name.split(' ')[0])},</p><p>Your agreement is attached, signed by you and by Ahmed Mahgoub for Victory Sync. It starts once your first payment goes through. If you haven’t paid yet, nothing has been charged and you owe nothing. Questions? Reply to this email.</p><p>Victory Sync</p>`,
-      attachments: [{ filename: 'Victory Sync agreement.html', content: Buffer.from(contract).toString('base64') }] }) });
-    if (!r.ok) throw new Error(String(r.status));
+    await mailContract(who.email, 'Your agreement with Victory Sync', `<p>Hi ${esc(who.name.split(' ')[0])},</p><p>The agreement you signed is attached. Ahmed Mahgoub’s signature for Victory Sync is added automatically once your payment goes through, and we’ll email you that final copy.</p><p>If you haven’t paid yet, nothing has been charged and you aren’t bound by it. Questions? Reply to this email.</p><p>Victory Sync</p>`, contract, `signed-${fingerprint}`);
   } catch (error) {
     console.error('The signed contract could not be emailed', error instanceof Error ? error.message : '');
     await close();

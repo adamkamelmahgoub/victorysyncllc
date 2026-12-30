@@ -23,16 +23,19 @@ function scheduleB(o) {
   }).join('') + (calling || o.appt || o.revive || o.dialer ? '' : '<p>Your order has no add-ons.</p>');
 }
 
+/** Our row under the signatures. It gets a date only once Stripe says the first payment went through. */
+export const ourSignature = paid => `<tr data-ours><td>Victory Sync LLC</td><td>${paid ? `<b>Ahmed Mahgoub</b><br>Founder and CEO<br>${day(paid)}` : 'Ahmed Mahgoub, Founder and CEO<br>Added automatically once your payment goes through.'}</td></tr>`;
+
 /** order: what they picked. who: the business and signer. sig: initials and signature, once given. */
 export function contractHTML(order, who = {}, sig = {}, at = new Date()) {
   const q = quote(order), o = q.order, v = (x, blank) => x ? `<b>${esc(x)}</b>` : `<i>${blank}</i>`;
   const row = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, lines = l => l.map(([n, c]) => `${n}: ${c < 0 ? 'minus ' + usd(-c) : usd(c)}`).join('<br>');
   const addons = q.monthly.slice(1).filter(l => l[1] > 0).map(l => l[0]).concat(o.revive ? REVIVE[o.revive].name : []);
   return `<h2>Marketing services agreement</h2>
-<p>This agreement is between <b>Victory Sync LLC</b>, a New Jersey company (“Victory Sync”, “we”), and ${v(who.company, 'your company')}, a ${v([who.state, who.type].filter(Boolean).join(' '), 'state and type of company')} (“Client”, “you”). It starts on the day you sign, as long as your first payment goes through. If it doesn’t, there is no agreement and you owe nothing.</p>
+<p>This agreement is between <b>Victory Sync LLC</b>, a New Jersey company (“Victory Sync”, “we”), and ${v(who.company, 'your company')}, a ${v([who.state, who.type].filter(Boolean).join(' '), 'state and type of company')} (“Client”, “you”). It starts on the day you sign, once you have paid the total due when you sign and both signatures are on it. Until then, neither of us is bound.</p>
 <h3>Order</h3><table>${row('Package', PKG[o.pkg].name)}${addons.length ? row('Add-ons', addons.join('<br>')) : ''}${row('Total each month', `${lines(q.monthly)}<br><b>Total: ${usd(q.perMonth)}</b>`)}${row('Total due when you sign', `${lines(q.setup)}<br><b>Total: ${usd(q.today)}</b>`)}${row('First monthly fee', day(plusDays(at, 14)))}${row('Planned launch day', day(plusDays(at, 14)))}${q.ads ? row('Ad budget you plan to spend', v(who.budget && `${usd(who.budget * 100)} a month`, 'amount')) : ''}${row('Service area', v(who.area, 'cities or counties'))}${row('Person who can approve work', v([who.name, who.email, who.phone].filter(Boolean).join(', '), 'name, email and phone'))}</table>
 ${SECTIONS}
 ${SCHEDULE_A}${scheduleB(o)}
 <h3>Read these before you sign</h3><table>${INITIALS.map(([t, s], i) => row(`${t} (section ${s})`, v(sig.initials?.[i], 'initials'))).join('')}</table>
-<h3>Signatures</h3><table>${row('Client', `${v(sig.name, 'signature')}<br>${esc(who.title || 'Title')}<br>${sig.name ? day(at) : 'Date'}`)}${row('Victory Sync LLC', `<b>Ahmed Mahgoub</b><br>Founder and CEO<br>${sig.name ? day(at) : 'Date'}<br>Signed in advance for every order placed on this page. It counts once your first payment goes through.`)}</table>`;
+<h3>Signatures</h3><table>${row('Client', `${v(sig.name, 'signature')}<br>${esc(who.title || 'Title')}<br>${sig.name ? day(at) : 'Date'}`)}${ourSignature()}</table>`;
 }
