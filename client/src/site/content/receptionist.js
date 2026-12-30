@@ -26,7 +26,7 @@ faq:[['Will callers know the receptionist is outsourced?','They hear your busine
 ['Which hours can you cover?','We agree the schedule with you and write it into your plan. Many businesses start with their busiest hours or their lunch break.'],
 ['Can I keep my phone number?','Usually, yes. Calls are normally forwarded from the number you already have, so nothing changes for your customers.'],
 ['Is it a person or an AI receptionist?','A person has the conversation. AI helps afterwards with summaries, reminders and routing.'],
-['How long is the contract?','We start with a small pilot. After that, our standard terms let you leave with 14 days’ notice.']],
+['How long is the contract?','It runs month to month, and you can stop with 14 days’ notice. Calling runs for at least 30 days.']],
 rel:['in-house-receptionist-vs-outsourced','ai-receptionist-vs-answering-service','inbound-support','call-center-services'],
 cta:['Hear how we would answer your phone.','A free consultation. Tell us who calls and what they need, and we will show you the greeting, the rules and the price.']};
 VSEO[K]=['Outsourced Receptionist Services | VictorySync','Outsourced receptionist services from {{FROM}}. A real person answers in your name, books appointments, transfers calls and sends a summary.'];
