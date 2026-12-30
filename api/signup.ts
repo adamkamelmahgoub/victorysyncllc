@@ -76,6 +76,7 @@ export async function POST(request: Request): Promise<Response> {
     mode: 'payment', customer_email: who.email, customer_creation: 'always',
     success_url: `${site}${PAGE}?paid={CHECKOUT_SESSION_ID}`, cancel_url: `${site}${PAGE}${half ? `?audit=${encodeURIComponent(token)}` : ''}#signup`,
     'metadata[company]': who.company, 'metadata[signed_by]': signature, 'metadata[signed_at]': at.toISOString(), 'metadata[contract]': `${VERSION} ${fingerprint}`, 'metadata[contract_file]': file, 'metadata[order]': JSON.stringify(q.order).slice(0, 500),
+    'metadata[phone]': who.phone, ...(half && { 'metadata[link]': `${link!.company}|${link!.until}` }),
     'payment_intent_data[description]': `Setup for ${who.company}`.slice(0, 500),
   });
   if (q.perMonth) {

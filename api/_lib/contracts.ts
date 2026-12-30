@@ -1,12 +1,13 @@
 /** The private folder for signed contracts in the VictorySync Supabase project, and the branded email that carries them. */
+import type { AuditLink } from './auditLink.js';
 import { contractPDF } from './pdf.js';
 const STORE = 'https://edsyhtlaqwiicxlzorca.supabase.co/storage/v1/object';
 export const TEAM = 'info@victorysync.com';
 const auth = () => { const key = process.env.SUPABASE_SECRET_KEY || ''; return { apikey: key, Authorization: `Bearer ${key}` }; };
 
 /** Saves a file and never replaces one. False means that a file with this name is already there. */
-async function put(file: string, type: string, body: string | Buffer): Promise<boolean> {
-  const r = await fetch(`${STORE}/signed-contracts/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'false' }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
+async function put(file: string, type: string, body: string | Buffer, folder = 'signed-contracts'): Promise<boolean> {
+  const r = await fetch(`${STORE}/${folder}/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'false' }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
   if (r.ok) return true;
   const why = await r.text();
   if (r.status === 409 || /duplicate|already exists/i.test(why)) return false;
@@ -23,6 +24,30 @@ export async function readContract(file: string): Promise<string> {
   if (!r.ok) throw new Error(`storage ${r.status}`);
   return r.text();
 }
+/** A saved PDF, or null when there is none. */
+export async function readFile(file: string): Promise<Buffer | null> {
+  const r = await fetch(`${STORE}/authenticated/signed-contracts/${file}`, { headers: auth(), signal: AbortSignal.timeout(9000) });
+  if (r.ok) return Buffer.from(await r.arrayBuffer());
+  if (r.status === 404 || /not.?found/i.test(await r.text())) return null;
+  throw new Error(`storage ${r.status}`);
+}
+async function names(folder: string): Promise<string[]> {
+  const out: string[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const r = await fetch(`${STORE}/list/${folder}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 1000, offset, sortBy: { column: 'name', order: 'desc' } }), signal: AbortSignal.timeout(9000) });
+    if (!r.ok) throw new Error(`storage ${r.status}`);
+    const page = await r.json() as { name: string }[];
+    out.push(...page.map((f) => f.name));
+    if (page.length < 1000) return out;
+  }
+}
+export const listContracts = async () => (await names('signed-contracts')).filter((n) => n.endsWith('.html'));
+
+/** Half-price links the team made, so the client list can show who hasn't signed yet. Each file's name holds the business and the last day. */
+export async function rememberLink(l: AuditLink): Promise<void> {
+  await put(`${l.until}_${Buffer.from(l.company).toString('base64url')}.json`, 'application/json', JSON.stringify(l), 'half-price-links');
+}
+export const listLinks = async (): Promise<AuditLink[]> => (await names('half-price-links')).flatMap((n) => { const m = n.match(/^(\d{4}-\d{2}-\d{2})_([\w-]+)\.json$/); return m ? [{ until: m[1], company: Buffer.from(m[2], 'base64url').toString() }] : []; });
 export { contractPDF };
 
 const FONT = "'Mona Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif";

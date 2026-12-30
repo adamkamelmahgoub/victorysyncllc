@@ -131,7 +131,7 @@ document.addEventListener('click',ev=>{const j=ev.target.closest('[data-jump]');
 /* ---------- pages: every page is real HTML; links swap it in behind the sweep ---------- */
 const NAVFOR=k=>SERVICE.includes(k)?'services':k==='help-center'?'faq':k,SERVICE=SV.map(s=>s[0]);
 const slugOf=p=>p.replace(/^\/|\/$/g,'')||'home';
-const OUTSIDE=/^\/(blog|calling-consultation|digital-marketing-consultation|dashboard|cms|login|register|signup|checkout|ads-and-calling|audit-link|api|assets|_hcms|hs)(\/|\.|$)/;
+const OUTSIDE=/^\/(blog|calling-consultation|digital-marketing-consultation|dashboard|cms|login|register|signup|checkout|ads-and-calling|audit-link|sign-ups|api|assets|_hcms|hs)(\/|\.|$)/;
 function attach(){cur=main.dataset.page;clearInterval(jt);if(jio)jio.disconnect();QA=[];const ask=$('#ask-web');if(ask)ask.value=S.a.web;
 const r0=$('#main .aform[data-step]');if(r0){const p=$('input[data-k=email]',r0).id.split('-')[0],w=document.createElement('div');if(S.a.need||S.a.ind||S.a.email||S.a.web){w.innerHTML=auditForm(p);r0.replaceWith(w.firstChild)}}
 mountBoard();ribbons();$$('a',links).forEach(a=>a.getAttribute('href')==='/'+NAVFOR(cur)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));closeMenu();calc();vtick();tick();
