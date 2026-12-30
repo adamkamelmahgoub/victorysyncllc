@@ -4,8 +4,9 @@ import { contractHTML, INITIALS, esc, plusDays, day, VERSION } from './contract.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const SITE = /(^|\.)victorysync\.com$/.test(location.hostname);
 // Signing and paying work only when the server says everything they need is set up. Otherwise nothing is sent.
-const server = fetch('/api/signup', { signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
-let LIVE = false, TEST = false;
+const TOKEN = new URLSearchParams(location.search).get('audit') || '';
+const server = fetch('/api/signup' + (TOKEN ? '?audit=' + encodeURIComponent(TOKEN) : ''), { signal: AbortSignal.timeout(5000) }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+let LIVE = false, TEST = false, LINK = null; // LINK: the half-price link they opened, if it's a real one
 
 /* ---------- packages and add-ons ---------- */
 const setup = c => `${usd(c)} setup, or ${usd(c / 2)} if you sign within 7 days of your free audit`;
@@ -32,12 +33,19 @@ $('#groups').innerHTML = [
 ].map(([t, l]) => `<div class="grp"><h3>${t}</h3><div>${l.join('')}</div></div>`).join('');
 
 /* ---------- sign up ---------- */
-const blank = () => ({ step: 0, order: { pkg: 'scale', ans: ['hours'], appt: '', revive: '', dialer: false, audit: '' }, who: {}, ini: '', done: [], sign: '', agree: false });
+const blank = () => ({ step: 0, order: { pkg: 'scale', ans: ['hours'], appt: '', revive: '', dialer: false, audit: false }, who: {}, ini: '', done: [], sign: '', agree: false });
 let S = blank(), box = $('#signup'), busy = false;
 const STEPS = ['Order', 'Business', 'Contract', 'Payment'];
 const today = () => new Date().toLocaleDateString('en-CA');
-const recent = d => { if (!d) return false; const n = (new Date(today() + 'T12:00') - new Date(d + 'T12:00')) / 864e5; return n >= 0 && n <= 7 };
-const order = () => clean({ ...S.order, audit: recent(S.order.audit) });
+// Half-price setup comes from a link we send after an audit. The preview has a box to show how it looks.
+const order = () => clean({ ...S.order, audit: LIVE ? !!LINK?.open : S.order.audit });
+function halfNote() {
+  if (!LIVE) return `<label class="opt"><input type="checkbox" name="audit" id="o-audit"${S.order.audit ? ' checked' : ''}><span><b>Show it as if they opened a half-price link</b><p>Only in this preview. You send that link after an audit, and it works for 7 days.</p></span><span></span></label>`;
+  if (LINK?.open) return `<p class="end" style="display:block"><b>Half-price setup for ${esc(LINK.company)}</b><br>Sign and pay by ${day(LINK.until + 'T17:00:00Z')}.</p>`;
+  if (LINK) return `<p class="end" style="display:block"><b>Your half-price link ended on ${day(LINK.until + 'T17:00:00Z')}.</b><br>Setup is at full price now.</p>`;
+  if (TOKEN) return '<p class="end" style="display:block"><b>We can’t read your half-price link.</b><br>Open it again from our message, or call us at (732) 328-6846. Setup shows at full price for now.</p>';
+  return '<p>Setup is half price for 7 days after a free audit, with the link we send you.</p>';
+}
 
 const opt = (type, name, val, x, price, on, off) => `<label class="opt${off ? ' off' : ''}"><input type="${type}" name="${name}" value="${val}" id="o-${name}-${val || 'none'}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${x.name}</b>${x.about ? `<p>${x.about}</p>` : ''}</span><span class="c">${price}</span></label>`;
 function orderStep() {
@@ -50,7 +58,7 @@ function orderStep() {
 <fieldset><legend>Book estimates for you</legend>${opt('radio', 'appt', '', { name: 'No thanks' }, '', !o.appt)}${Object.entries(APPT).map(([k, x]) => opt('radio', 'appt', k, x, `${usd(x.m)}<small>a month</small>`, o.appt === k)).join('')}</fieldset>
 <fieldset><legend>Bring back old leads</legend>${opt('radio', 'revive', '', { name: 'No thanks' }, '', !o.revive)}${Object.entries(REVIVE).map(([k, x]) => { const p = quote({ ...o, revive: k }).setup.at(-1)[1]; return opt('radio', 'revive', k, x, `${usd(p)}<small>one time</small>`, o.revive === k) }).join('')}</fieldset>
 <fieldset><legend>Phone line</legend>${opt('checkbox', 'dialer', '1', { name: DIALER.name, about: calls ? DIALER.about : 'Comes with a calling service. Pick one first.' }, `${usd(DIALER.m)}<small>a month</small>`, o.dialer, !calls)}</fieldset>
-<label class="lb">Did we do your free audit in the last 7 days?<small>Enter its date and your setup is half price. Leave it empty if you haven’t had one.</small><input type="date" id="adate" max="${today()}" value="${esc(S.order.audit)}"><span class="err" id="e-adate" aria-live="polite">${S.order.audit && !recent(S.order.audit) ? 'That date isn’t in the last 7 days, so the setup is at full price.' : ''}</span></label>
+${halfNote()}
 <div class="go"><button class="btn" type="submit">Next: your business</button></div>`;
 }
 const F = [
@@ -78,7 +86,7 @@ function payStep() {
   const q = quote(order());
   return `<h2>${LIVE ? 'Opening the payment page' : 'This is where they pay'}</h2><div class="end" aria-live="polite">${LIVE
     ? `<p id="live">We’re saving your signed contract and opening Stripe’s secure page.</p>`
-    : `<p><b>This is a preview, so nothing was signed, sent or charged.</b></p><p>On your website, the client and you each get the signed contract by email. Then Stripe’s secure page opens and takes ${usd(q.today)}. Stripe charges ${usd(q.perMonth)} on ${day(plusDays(new Date(), 14))}, and every month after that.</p><p>Your own page never sees a card number.</p><button class="btn" type="button" data-again>Start the preview again</button>`}</div>`;
+    : `<p><b>This is a preview, so nothing was signed, sent or charged.</b></p><p>On your website, the signed contract is saved in your private storage and emailed to the client and to you. Then Stripe’s secure page opens and takes ${usd(q.today)}. Stripe charges ${usd(q.perMonth)} on ${day(plusDays(new Date(), 14))}, and every month after that.</p><p>Your own page never sees a card number.</p><button class="btn" type="button" data-again>Start the preview again</button>`}</div>`;
 }
 function summary() {
   const q = quote(order()), dl = (l, t, c) => `<dl>${l.map(([n, x]) => `<div${x < 0 ? ' class="sv"' : ''}><dt>${n}</dt><dd>${x < 0 ? '-' + usd(-x) : usd(x)}</dd></div>`).join('')}<div class="t"><dt>${t}</dt><dd>${usd(c)}</dd></div></dl>`;
@@ -98,9 +106,8 @@ box.addEventListener('change', e => {
   const t = e.target, o = S.order;
   if (S.step === 0) {
     if (t.name === 'ans') o.ans = $$('[name=ans]:checked', box).map(x => x.value);
-    else if (t.name === 'dialer') o.dialer = t.checked;
+    else if (t.name === 'dialer' || t.name === 'audit') o[t.name] = t.checked;
     else if (t.name) o[t.name] = t.value;
-    else if (t.id === 'adate') o.audit = t.value;
     if (t.name === 'ans' && t.value === 'full' && t.checked) o.ans = ['full'];
     const c = order(); Object.assign(o, { pkg: c.pkg, ans: c.ans, dialer: c.dialer }); unsign();
     const id = t.id; draw(); document.getElementById(id)?.focus({ preventScroll: true });
@@ -149,8 +156,9 @@ box.addEventListener('submit', async e => {
   if (S.step === 3 && LIVE) {
     busy = true;
     try {
-      const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: { ...S.order }, who: S.who, initials: sig().initials, signature: S.sign, agree: S.agree, version: VERSION }) });
-      const d = await r.json(); if (!r.ok || !d.url) throw 0;
+      const r = await fetch('/api/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order: order(), link: LINK?.open ? TOKEN : '', who: S.who, initials: sig().initials, signature: S.sign, agree: S.agree, version: VERSION }) });
+      const d = await r.json(); if (d.reason === 'link') { $('#live').textContent = 'Your half-price link has ended, and you haven’t been charged. Call us at (732) 328-6846 and we’ll sort it out.'; busy = false; return }
+      if (!r.ok || !d.url) throw 0;
       location.href = d.url;
     } catch { $('#live').textContent = 'We couldn’t open the payment page, and you haven’t been charged. Call us at (732) 328-6846 and we’ll finish it with you.' }
     busy = false;
@@ -177,7 +185,7 @@ function route() {
   if (on) draw(true); else if (was) { box.innerHTML = ''; document.getElementById(location.hash.slice(1) || 'packages')?.scrollIntoView({ behavior: 'instant' }) }
   was = on;
 }
-({ ready: LIVE = false, test: TEST = false } = await server);
+({ ready: LIVE = false, test: TEST = false, link: LINK = null } = await server);
 addEventListener('hashchange', route);
 
 /* phone only: the buttons stay in reach once the first ones have scrolled away */

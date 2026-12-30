@@ -1,5 +1,5 @@
 // One price list for the page, the contract and the server. All amounts are in US cents.
-// Source: Victory Sync Services and Pricing, Oct 24, 2026, with Ahmed's changes of Dec 29 and 30, 2026.
+// This is the only place prices are set. The server reads them from here too.
 export const PKG = {
   starter: { name: 'Starter', m: 159500, s: 99500 },
   scale: { name: 'Scale', m: 299500, s: 149500 },
