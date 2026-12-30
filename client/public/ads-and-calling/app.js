@@ -9,19 +9,19 @@ const server = fetch('/api/signup' + (TOKEN ? '?audit=' + encodeURIComponent(TOK
 let LIVE = false, TEST = false, LINK = null; // LINK: the half-price link they opened, if it's a real one
 
 /* ---------- packages and add-ons ---------- */
-const setup = c => `${usd(c)} setup, or ${usd(c / 2)} if you sign within 7 days of your free audit`;
+const setup = pick => { const [pkg, a] = pick.split('+'), at = audit => usd(quote({ pkg, ans: a ? [a] : [], audit }).today); return `${at(false)} setup, or ${at(true)} if you sign within 7 days of your free audit` };
 const lead = quote({ pkg: 'scale', ans: ['hours'] });
 const COLS = [
-  { pick: 'starter', name: 'Starter', m: PKG.starter.m, s: PKG.starter.s, for: 'Get found on Google and look established. No ads.',
+  { pick: 'starter', name: 'Starter', m: PKG.starter.m, for: 'Get found on Google and look established. No ads.',
     li: ['Google profile set up, with a post every week', 'Review requests, and a reply to every review', 'Your spot for 3 search terms', '12 Facebook and Instagram posts a month', '1 landing page', 'A report every month'] },
-  { pick: 'scale', name: 'Scale', m: PKG.scale.m, s: PKG.scale.s, for: 'We bring in leads and answer them by text and email. You call them.',
+  { pick: 'scale', name: 'Scale', m: PKG.scale.m, for: 'We bring in leads and answer them by text and email. You call them.',
     li: ['Everything in Starter, with 10 search terms', 'Google, Local Services, Facebook and Instagram ads, up to $5,000 a month in ad spend', '6 new ads a month and up to 5 landing pages', 'A text and an email within a minute of a new lead', 'A text back after a missed call', 'Website refresh and local SEO', '20 posts and 8 short videos a month', 'Every lead in one place, and a report and call every two weeks'] },
-  { pick: 'scale+hours', name: 'Scale with calling', m: lead.perMonth, s: PKG.scale.s + ANS.hours.s, on: 1, for: 'We bring in the leads and our people call them. This is the one we’d start with.',
+  { pick: 'scale+hours', name: 'Scale with calling', m: lead.perMonth, on: 1, for: 'We bring in the leads and our people call them. This is the one we’d start with.',
     li: ['Everything in Scale', 'A call to each new lead within 5 minutes', 'We answer your phone', 'Weekdays 8 AM to 6 PM your time', 'Up to 300 calls a month'] },
-  { pick: 'domination', name: 'Domination', m: PKG.domination.m, s: PKG.domination.s, for: 'More ads, any ad budget, and calling at the hours you choose with us.',
+  { pick: 'domination', name: 'Domination', m: PKG.domination.m, for: 'More ads, any ad budget, and calling at the hours you choose with us.',
     li: ['Everything in Scale', '80 hours a month of answering your phone and calling leads', 'A call to each new lead within 5 minutes, in the hours we agree with you', '8 new ads a month and up to 10 landing pages', 'Any ad budget', 'An account manager, and a report and call every week'] },
 ];
-$('#cols').innerHTML = COLS.map(c => `<div class="col${c.on ? ' on' : ''}"><h3>${c.name}</h3><p class="for">${c.for}</p><p class="amt">${usd(c.m)} <small>a month</small></p><p class="set">${setup(c.s)}</p><a class="btn ${c.on ? 'w' : 'o'}" href="#signup" data-pick="${c.pick}">Choose ${c.name}</a><details${c.on || innerWidth > 640 ? ' open' : ''}><summary>What you get</summary><ul>${c.li.map(x => `<li>${x}</li>`).join('')}</ul></details></div>`).join('');
+$('#cols').innerHTML = COLS.map(c => `<div class="col${c.on ? ' on' : ''}"><h3>${c.name}</h3><p class="for">${c.for}</p><p class="amt">${usd(c.m)} <small>a month</small></p><p class="set">${setup(c.pick)}</p><a class="btn ${c.on ? 'w' : 'o'}" href="#signup" data-pick="${c.pick}">Choose ${c.name}</a><details${c.on || innerWidth > 640 ? ' open' : ''}><summary>What you get</summary><ul>${c.li.map(x => `<li>${x}</li>`).join('')}</ul></details></div>`).join('');
 
 const item = (x, price) => `<div class="it"><div><b>${x.name}</b><p>${x.about}</p></div><p class="c">${price}</p></div>`;
 const mo = x => `${usd(x.m)} a month<small>${x.s ? usd(x.s) + ' setup' : 'no setup fee'}</small>`;
@@ -41,10 +41,10 @@ const today = () => new Date().toLocaleDateString('en-CA');
 const order = () => clean({ ...S.order, audit: LIVE ? !!LINK?.open : S.order.audit });
 function halfNote() {
   if (!LIVE) return `<label class="opt"><input type="checkbox" name="audit" id="o-audit"${S.order.audit ? ' checked' : ''}><span><b>Show it as if they opened a half-price link</b><p>Only in this preview. You send that link after an audit, and it works for 7 days.</p></span><span></span></label>`;
-  if (LINK?.open) return `<p class="end" style="display:block"><b>Half-price setup for ${esc(LINK.company)}</b><br>Sign and pay by ${day(LINK.until + 'T17:00:00Z')}.</p>`;
+  if (LINK?.open) return `<p class="end" style="display:block"><b>Half-price package setup for ${esc(LINK.company)}</b><br>Sign and pay by ${day(LINK.until + 'T17:00:00Z')}. Add-ons keep their normal setup fee.</p>`;
   if (LINK) return `<p class="end" style="display:block"><b>Your half-price link ended on ${day(LINK.until + 'T17:00:00Z')}.</b><br>Setup is at full price now.</p>`;
   if (TOKEN) return '<p class="end" style="display:block"><b>We can’t read your half-price link.</b><br>Open it again from our message, or call us at (732) 328-6846. Setup shows at full price for now.</p>';
-  return '<p>Setup is half price for 7 days after a free audit, with the link we send you.</p>';
+  return '<p>The setup fee for your package is half price for 7 days after a free audit, with the link we send you.</p>';
 }
 
 const opt = (type, name, val, x, price, on, off) => `<label class="opt${off ? ' off' : ''}"><input type="${type}" name="${name}" value="${val}" id="o-${name}-${val || 'none'}"${on ? ' checked' : ''}${off ? ' disabled' : ''}><span><b>${x.name}</b>${x.about ? `<p>${x.about}</p>` : ''}</span><span class="c">${price}</span></label>`;

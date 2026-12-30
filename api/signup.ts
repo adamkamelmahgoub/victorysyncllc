@@ -64,7 +64,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const at = new Date();
   const body = contractHTML(q.order, who, { initials, name: signature }, at);
-  const record = `Signed online by ${esc(signature)} (${esc(who.email)}) on ${at.toISOString()}, from IP address ${esc(ip || 'unknown')}. Contract version ${VERSION}.${half ? ` Half-price setup from the link made for ${esc(link.company)}, good until ${link.until}.` : ''}`;
+  const record = `Signed online by ${esc(signature)} (${esc(who.email)}) on ${at.toISOString()}, from IP address ${esc(ip || 'unknown')}. Contract version ${VERSION}.${half ? ` Half-price package setup from the link made for ${esc(link.company)}, good until ${link.until}.` : ''}`;
   const contract = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Marketing services agreement</title><body style="font:16px/1.5 Arial,sans-serif;max-width:44em;margin:2em auto;padding:0 1em">${body}<hr><p>${record}</p></body></html>`;
   const fingerprint = createHash('sha256').update(contract).digest('hex');
 

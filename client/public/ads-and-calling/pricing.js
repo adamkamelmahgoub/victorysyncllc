@@ -45,11 +45,11 @@ export function quote(raw) {
   let best = P.m + calls.reduce((t, [, c]) => t + less(c.m), 0);
   for (const [pkg, k, price] of BUNDLE) if (o.pkg === pkg && calls.some(c => c[0] === k))
     best = Math.min(best, price + calls.filter(c => c[0] !== k).reduce((t, [, c]) => t + less(c.m), 0));
-  const half = c => o.audit ? Math.round(c / 2) : c;
   const monthly = [[P.name, P.m], ...calls.map(([, c]) => [c.name, c.m])];
   if (list > best) monthly.push(['Package saving', best - list]);
   if (o.dialer) monthly.push([DIALER.name, DIALER.m]);
-  const setup = [[`${P.name} setup`, half(P.s)], ...calls.map(([, c]) => [`${c.name} setup`, half(c.s)])];
+  // Signing within 7 days of an audit halves the package setup only. Every add-on keeps its full setup fee.
+  const setup = [[`${P.name} setup`, o.audit ? Math.round(P.s / 2) : P.s], ...calls.map(([, c]) => [`${c.name} setup`, c.s])];
   if (o.revive) {
     let p = REVIVE[o.revive].p;
     if (o.revive === 'quick' && o.pkg === 'starter') p = 99500;
