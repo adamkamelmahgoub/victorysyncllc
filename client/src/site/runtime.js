@@ -130,7 +130,7 @@ $$('[data-n]').forEach(el=>{const o={v:0};G.to(o,{v:+el.dataset.n,duration:1.4,e
 document.addEventListener('click',ev=>{const j=ev.target.closest('[data-jump]');if(!j)return;const t=document.getElementById(j.dataset.jump);if(t){const y=t.getBoundingClientRect().top+scrollY-110;lenis?lenis.scrollTo(y):scrollTo(0,y)}});
 
 /* ---------- pages: every page is real HTML; links swap it in behind the sweep ---------- */
-const NAVFOR=k=>SERVICE.includes(k)?'services':k==='help-center'?'faq':k,SERVICE=SV.map(s=>s[0]);
+const NAVFOR=k=>SERVICE.includes(k)?'services':k,SERVICE=SV.map(s=>s[0]);
 const slugOf=p=>p.replace(/^\/|\/$/g,'')||'home';
 const OUTSIDE=/^\/(blog|calling-consultation|digital-marketing-consultation|dashboard|cms|login|register|signup|checkout|api|assets|_hcms|hs)(\/|\.|$)/;
 function attach(){cur=main.dataset.page;clearInterval(jt);if(jio)jio.disconnect();QA=[];const ask=$('#ask-web');if(ask)ask.value=S.a.web;
