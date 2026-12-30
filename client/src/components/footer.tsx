@@ -6,9 +6,9 @@ import { siteFacts } from '@/config/siteFacts';
 
 const groups = [
   { title: 'Services', links: [['Inbound Support','/inbound-support'],['Appointment Setting','/appointment-setting'],['Cold Calling','/cold-calling'],['Live Transfers','/live-transfers'],['Sales Closers','/sales-closers'],['AI Automation','/ai-automation'],['Digital Marketing','/digital-marketing']] },
-  { title: 'Industries', links: [['Home Services','/appointment-setting-for-home-services'],['Plumber Answering','/answering-service-for-plumbers'],['Plumber Outreach','/cold-calling-for-plumbers'],['HVAC','/appointment-setting-for-hvac'],['Real Estate','/appointment-setting-for-real-estate'],['Law Firms','/inbound-support-for-law-firms']] },
+  { title: 'Industries', links: [['Home Services','/appointment-setting-for-home-services'],['Plumber Answering','/answering-service-for-plumbers'],['Plumber Outreach','/cold-calling-for-plumbers'],['HVAC','/answering-service-for-hvac'],['Electricians','/answering-service-for-electricians'],['Real Estate','/real-estate-appointment-setting'],['Law Firms','/answering-service-for-law-firms']] },
   { title: 'Company', links: [['About','/about-us'],['How It Works','/how-it-works'],['Clients','/clients'],['Pricing','/pricing'],['Contact','/contact'],['Reviews','/reviews']] },
-  { title: 'Resources', links: [['FAQ','/faq'],['Help Center','/help-center'],['Privacy Policy','/privacy-policy'],['Terms of Service','/terms']] },
+  { title: 'Resources', links: [['FAQ','/faq'],['Blog','/blog'],['Privacy Policy','/privacy-policy'],['Terms of Service','/terms']] },
   { title: 'Compare', links: [['In-house vs outsourced','/in-house-receptionist-vs-outsourced'],['AI vs live answering','/ai-receptionist-vs-answering-service']] },
 ];
 const profiles = [

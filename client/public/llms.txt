@@ -49,7 +49,6 @@ VictorySync is a Close CRM partner.
 - [About Us](https://www.victorysync.com/about-us): Company background and operating model.
 - [Contact](https://www.victorysync.com/contact): Contact and inquiry options.
 - [Book a Call](https://www.victorysync.com/book-call): Schedule a discovery call.
-- [Help Center](https://www.victorysync.com/help-center): Frequently asked questions.
 - [Reviews](https://www.victorysync.com/reviews): Share your experience with VictorySync on Google or Clutch.
 - [Privacy Policy](https://www.victorysync.com/privacy-policy): Privacy terms.
 - [Terms of Service](https://www.victorysync.com/terms): Terms of service.
@@ -57,8 +56,6 @@ VictorySync is a Close CRM partner.
 - [Cold Calling for Plumbers](https://www.victorysync.com/cold-calling-for-plumbers): Outbound calling for plumbing companies.
 - [Answering Service for Plumbers](https://www.victorysync.com/answering-service-for-plumbers): Call answering, intake, booking, and urgent call routing for plumbing companies.
 - [HVAC Appointment Setting](https://www.victorysync.com/appointment-setting-for-hvac): Lead qualification and service appointment booking for HVAC companies.
-- [Real Estate Appointment Setting](https://www.victorysync.com/appointment-setting-for-real-estate): Lead follow-up for real estate teams.
-- [Inbound Support for Law Firms](https://www.victorysync.com/inbound-support-for-law-firms): Firm-approved intake and call routing.
 - [Call Center Services](https://www.victorysync.com/call-center-services): Outsourced inbound and outbound call center services.
 - [Outsourced Receptionist](https://www.victorysync.com/outsourced-receptionist): A trained person answers your calls in your business name, books appointments and transfers calls.
 - [SEO Services](https://www.victorysync.com/seo-services): SEO and Google Maps work for service businesses.
@@ -84,6 +81,14 @@ VictorySync is a Close CRM partner.
 - [VictorySync vs Hook Agency](https://www.victorysync.com/victorysync-vs-hook-agency): Side-by-side comparison of VictorySync and Hook Agency, with sources.
 - [VictorySync vs WebFX](https://www.victorysync.com/victorysync-vs-webfx): Side-by-side comparison of VictorySync and WebFX, with sources.
 - [VictorySync vs Thryv](https://www.victorysync.com/victorysync-vs-thryv): Side-by-side comparison of VictorySync and Thryv, with sources.
+- [Blog](https://www.victorysync.com/blog): Practical guides on answering calls and following up on leads.
+- [HVAC Answering Service Costs, Coverage and Booking](https://www.victorysync.com/blog/hvac-answering-service-costs-coverage-and-booking): Guide for HVAC companies.
+- [Outsourced Answering Service vs In-House Receptionist](https://www.victorysync.com/blog/outsourced-answering-service-vs-in-house-receptionist): Guide to choosing between the two.
+- [Outsourced Appointment Setting: Costs and How It Works](https://www.victorysync.com/blog/outsourced-appointment-setting-costs-and-how-it-works): Guide to outsourced appointment setting.
+- [Lead Reactivation: A Practical Call and Text Plan](https://www.victorysync.com/blog/lead-reactivation-a-practical-call-and-text-plan): Guide to working old leads.
+- [Speed to Lead Follow-Up](https://www.victorysync.com/blog/speed-to-lead-follow-up-respond-without-more-staff): Guide to replying faster without more staff.
+- [Calling Consultation](https://www.victorysync.com/calling-consultation): Book a free consultation about calls and lead follow-up.
+- [Digital Marketing Consultation](https://www.victorysync.com/digital-marketing-consultation): Book a free consultation about digital marketing.
 
 ## Contact
 

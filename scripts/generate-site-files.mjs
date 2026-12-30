@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { publicRoutes } from './route-manifest.mjs';
+import { hubspotRoutes, publicRoutes } from './route-manifest.mjs';
 import { siteFacts } from '../client/src/config/siteFacts.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -31,12 +31,12 @@ const lastModified = (path) => {
 
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${publicRoutes.map(({ path, priority, changefreq }) => `  <url><loc>${origin}${path}</loc><lastmod>${lastModified(path)}</lastmod><changefreq>${changefreq || 'monthly'}</changefreq><priority>${priority}</priority></url>`).join('\n')}
+${[...publicRoutes, ...hubspotRoutes].map(({ path, priority, changefreq }) => `  <url><loc>${origin}${path}</loc>${hubspotRoutes.some((r) => r.path === path) ? '' : `<lastmod>${lastModified(path)}</lastmod>`}<changefreq>${changefreq || 'monthly'}</changefreq><priority>${priority}</priority></url>`).join('\n')}
 </urlset>
 `;
 writeFileSync(resolve(publicDir, 'sitemap.xml'), sitemap);
 
-const pageLines = publicRoutes.map(({ path, label, summary }) => `- [${label}](${origin}${path}): ${summary}`).join('\n');
+const pageLines = [...publicRoutes, ...hubspotRoutes].map(({ path, label, summary }) => `- [${label}](${origin}${path}): ${summary}`).join('\n');
 const pricingLines = [
   `Service starts from $${siteFacts.starterRateUsd} per agent hour. Final pricing depends on campaign scope.`,
   siteFacts.pilotDescription ? `Paid pilot: ${siteFacts.pilotDescription}.` : null,

@@ -1,11 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { hubspotRoutes } from './route-manifest.mjs';
 
 const out = resolve(import.meta.dirname, '..', 'dist', 'public');
 const sitemap = readFileSync(join(out, 'sitemap.xml'), 'utf8');
 const paths = [...sitemap.matchAll(/<loc>(https:\/\/www\.victorysync\.com([^<]*))<\/loc>/g)]
-  .map((match) => ({ url: match[1], path: match[2] || '/' }));
-const removed = /\/(?:blog(?:\/[^<]*)?|careers|docs)(?:<|\/)/;
+  .map((match) => ({ url: match[1], path: match[2] || '/' }))
+  .filter(({ path }) => !hubspotRoutes.some((route) => route.path === path)); // Those pages live in HubSpot.
+const removed = /\/(?:careers|docs|help-center|inbound-support-for-law-firms|appointment-setting-for-real-estate)(?:<|\/)/;
 if (removed.test(sitemap) || sitemap.includes('https://victorysync.com')) {
   throw new Error('Sitemap contains a removed or non-www URL');
 }

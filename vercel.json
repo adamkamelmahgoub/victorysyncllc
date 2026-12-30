@@ -7,7 +7,10 @@
       "source": "/about",
       "destination": "/about-us",
       "statusCode": 301
-    }
+    },
+    { "source": "/inbound-support-for-law-firms", "destination": "/answering-service-for-law-firms", "statusCode": 301 },
+    { "source": "/appointment-setting-for-real-estate", "destination": "/real-estate-appointment-setting", "statusCode": 301 },
+    { "source": "/help-center", "destination": "/faq", "statusCode": 301 }
   ],
   "routes": [
     {
@@ -66,7 +69,6 @@
     { "source": "/about-us", "destination": "/about-us/index.html" },
     { "source": "/contact", "destination": "/contact/index.html" },
     { "source": "/book-call", "destination": "/book-call/index.html" },
-    { "source": "/help-center", "destination": "/help-center/index.html" },
     { "source": "/reviews", "destination": "/reviews/index.html" },
     { "source": "/privacy-policy", "destination": "/privacy-policy/index.html" },
     { "source": "/terms", "destination": "/terms/index.html" },
@@ -74,8 +76,6 @@
     { "source": "/cold-calling-for-plumbers", "destination": "/cold-calling-for-plumbers/index.html" },
     { "source": "/answering-service-for-plumbers", "destination": "/answering-service-for-plumbers/index.html" },
     { "source": "/appointment-setting-for-hvac", "destination": "/appointment-setting-for-hvac/index.html" },
-    { "source": "/appointment-setting-for-real-estate", "destination": "/appointment-setting-for-real-estate/index.html" },
-    { "source": "/inbound-support-for-law-firms", "destination": "/inbound-support-for-law-firms/index.html" },
     { "source": "/answering-service-for-hvac", "destination": "/answering-service-for-hvac/index.html" },
     { "source": "/plumber-marketing", "destination": "/plumber-marketing/index.html" },
     { "source": "/hvac-marketing", "destination": "/hvac-marketing/index.html" },
@@ -90,11 +90,11 @@
     { "source": "/(login|register|signup|checkout|dashboard)", "destination": "/app.html" },
     { "source": "/_hcms/:path*", "destination": "https://149614201.hs-sites-eu1.com/_hcms/:path*" },
     { "source": "/hs/:path*", "destination": "https://149614201.hs-sites-eu1.com/hs/:path*" },
-    { "source": "/blog", "destination": "https://149614201.hs-sites-eu1.com/blog-index" },
-    { "source": "/blog/", "destination": "https://149614201.hs-sites-eu1.com/blog-index" },
-    { "source": "/blog/:slug", "destination": "https://149614201.hs-sites-eu1.com/blog/:slug" },
-    { "source": "/calling-consultation", "destination": "https://149614201.hs-sites-eu1.com/en/calling-consultation" },
-    { "source": "/digital-marketing-consultation", "destination": "https://149614201.hs-sites-eu1.com/en/digital-marketing-consultation" },
+    { "source": "/blog", "destination": "/api/hubspot?page=blog" },
+    { "source": "/blog/", "destination": "/api/hubspot?page=blog" },
+    { "source": "/blog/:slug", "destination": "/api/hubspot?page=blog/:slug" },
+    { "source": "/calling-consultation", "destination": "/api/hubspot?page=calling-consultation" },
+    { "source": "/digital-marketing-consultation", "destination": "/api/hubspot?page=digital-marketing-consultation" },
     { "source": "/:slug", "destination": "/:slug/index.html" }
   ]
 }

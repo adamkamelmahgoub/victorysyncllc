@@ -16,7 +16,6 @@ export const publicRoutes = [
   { path: '/about-us', label: 'About Us', summary: 'Company background and operating model.', priority: '0.7' },
   { path: '/contact', label: 'Contact', summary: 'Contact and inquiry options.', priority: '0.8' },
   { path: '/book-call', label: 'Book a Call', summary: 'Schedule a discovery call.', priority: '0.8' },
-  { path: '/help-center', label: 'Help Center', summary: 'Frequently asked questions.', priority: '0.5' },
   { path: '/reviews', label: 'Reviews', summary: 'Share your experience with VictorySync on Google or Clutch.', priority: '0.5' },
   { path: '/privacy-policy', label: 'Privacy Policy', summary: 'Privacy terms.', priority: '0.3', changefreq: 'yearly' },
   { path: '/terms', label: 'Terms of Service', summary: 'Terms of service.', priority: '0.3', changefreq: 'yearly' },
@@ -24,8 +23,6 @@ export const publicRoutes = [
   { path: '/cold-calling-for-plumbers', label: 'Cold Calling for Plumbers', summary: 'Outbound calling for plumbing companies.', priority: '0.8' },
   { path: '/answering-service-for-plumbers', label: 'Answering Service for Plumbers', summary: 'Call answering, intake, booking, and urgent call routing for plumbing companies.', priority: '0.8' },
   { path: '/appointment-setting-for-hvac', label: 'HVAC Appointment Setting', summary: 'Lead qualification and service appointment booking for HVAC companies.', priority: '0.8' },
-  { path: '/appointment-setting-for-real-estate', label: 'Real Estate Appointment Setting', summary: 'Lead follow-up for real estate teams.', priority: '0.8' },
-  { path: '/inbound-support-for-law-firms', label: 'Inbound Support for Law Firms', summary: 'Firm-approved intake and call routing.', priority: '0.8' },
   { path: '/call-center-services', label: 'Call Center Services', summary: 'Outsourced inbound and outbound call center services.', priority: '0.9' },
   { path: '/outsourced-receptionist', label: 'Outsourced Receptionist', summary: 'A trained person answers your calls in your business name, books appointments and transfers calls.', priority: '0.9' },
   { path: '/seo-services', label: 'SEO Services', summary: 'SEO and Google Maps work for service businesses.', priority: '0.8' },
@@ -51,4 +48,17 @@ export const publicRoutes = [
   { path: '/victorysync-vs-hook-agency', label: 'VictorySync vs Hook Agency', summary: 'Side-by-side comparison of VictorySync and Hook Agency, with sources.', priority: '0.7' },
   { path: '/victorysync-vs-webfx', label: 'VictorySync vs WebFX', summary: 'Side-by-side comparison of VictorySync and WebFX, with sources.', priority: '0.7' },
   { path: '/victorysync-vs-thryv', label: 'VictorySync vs Thryv', summary: 'Side-by-side comparison of VictorySync and Thryv, with sources.', priority: '0.7' },
+];
+
+// Pages written in HubSpot and served on this domain by api/hubspot.ts. They are listed in the
+// sitemap and llms.txt but not built here. Add each new blog post to this list.
+export const hubspotRoutes = [
+  { path: '/blog', label: 'Blog', summary: 'Practical guides on answering calls and following up on leads.', priority: '0.6', changefreq: 'weekly' },
+  { path: '/blog/hvac-answering-service-costs-coverage-and-booking', label: 'HVAC Answering Service Costs, Coverage and Booking', summary: 'Guide for HVAC companies.', priority: '0.6' },
+  { path: '/blog/outsourced-answering-service-vs-in-house-receptionist', label: 'Outsourced Answering Service vs In-House Receptionist', summary: 'Guide to choosing between the two.', priority: '0.6' },
+  { path: '/blog/outsourced-appointment-setting-costs-and-how-it-works', label: 'Outsourced Appointment Setting: Costs and How It Works', summary: 'Guide to outsourced appointment setting.', priority: '0.6' },
+  { path: '/blog/lead-reactivation-a-practical-call-and-text-plan', label: 'Lead Reactivation: A Practical Call and Text Plan', summary: 'Guide to working old leads.', priority: '0.6' },
+  { path: '/blog/speed-to-lead-follow-up-respond-without-more-staff', label: 'Speed to Lead Follow-Up', summary: 'Guide to replying faster without more staff.', priority: '0.6' },
+  { path: '/calling-consultation', label: 'Calling Consultation', summary: 'Book a free consultation about calls and lead follow-up.', priority: '0.7' },
+  { path: '/digital-marketing-consultation', label: 'Digital Marketing Consultation', summary: 'Book a free consultation about digital marketing.', priority: '0.7' },
 ];
