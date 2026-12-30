@@ -4,7 +4,7 @@ export const SCHEDULE_A = "<h3>Schedule A: what each package includes</h3><table
 // One entry per paragraph or table. contract.js prints only the ones an order needs.
 export const SCHEDULE_B = [
   "<h3>Schedule B: add-ons</h3>",
-  "<p>This schedule covers only the add-ons listed in your order. The order shows what you pay for each one.</p>",
+  "<p>This schedule covers only the add-ons listed in your order. The order shows what you pay for each one. The half-price setup is only for the package, not for calling or any other add-on.</p>",
   "<p><b>How we answer calls.</b> This applies to Overflow and After-Hours, 24/7 Coverage and calling added to Starter or Scale. We use a greeting and script you approve, ask your questions, book the job on your calendar and text you a summary after every call.</p>",
   "<p><b>Overflow and After-Hours.</b> Our people answer your calls on weekday evenings, on weekends and when your team misses a call. It covers up to 150 calls a month, with a monthly report. It doesn’t include the 5 minute call to new leads.</p>",
   "<p><b>24/7 Coverage.</b> Our people answer your calls and call each new web or Facebook lead within 5 minutes, every hour of every day. It covers up to 600 calls a month, with a weekly report. With Domination, it replaces the 80 hours in Schedule A.</p>",

@@ -106,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${mailKey}`, 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(9000), body: JSON.stringify({
       from: `Victory Sync <${TEAM}>`, to: [who.email], bcc: [TEAM], reply_to: TEAM, subject: 'Your signed agreement with Victory Sync',
-      html: `<p>Hi ${esc(who.name.split(' ')[0])},</p><p>Your signed agreement is attached. Ahmed Mahgoub signs within 2 business days, and we’ll email you the copy with both signatures.</p><p>If you haven’t paid the setup yet, nothing has been charged. Questions? Reply to this email.</p><p>Victory Sync</p>`,
+      html: `<p>Hi ${esc(who.name.split(' ')[0])},</p><p>Your agreement is attached, signed by you and by Ahmed Mahgoub for Victory Sync. It starts once your first payment goes through. If you haven’t paid yet, nothing has been charged and you owe nothing. Questions? Reply to this email.</p><p>Victory Sync</p>`,
       attachments: [{ filename: 'Victory Sync agreement.html', content: Buffer.from(contract).toString('base64') }] }) });
     if (!r.ok) throw new Error(String(r.status));
   } catch (error) {
