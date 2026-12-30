@@ -1,4 +1,4 @@
-/** /sign-ups: the team's client list, behind the same login as /cms. Who has a link, who signed, who paid, their contract and their invoices.
+/** /sign-ups: the team's client list, behind the team's sign-in. Who has a link, who signed, who paid, their contract and their invoices.
  *  It only reads. Orders and payments come from Stripe, contracts from the private storage folder. */
 // @ts-expect-error plain JavaScript, no types
 import { quote, usd } from '../client/public/ads-and-calling/pricing.js';

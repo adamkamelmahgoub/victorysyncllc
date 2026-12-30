@@ -1,7 +1,7 @@
-/** /audit-link: a small page for the team, behind the same login as /cms. Makes a half-price sign up link after an audit. */
+/** /audit-link: a small page for the team, behind the team's sign-in. Makes a half-price sign up link after an audit. */
 import { addDays, makeAuditLink, readAuditLink, today } from './_lib/auditLink.js';
 import { rememberLink } from './_lib/contracts.js';
-import { esc, refuse, teamPage } from './_lib/team.js';
+import { esc, FORM, refuse, teamPage } from './_lib/team.js';
 
 const nice = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
@@ -21,5 +21,5 @@ export async function GET(request: Request): Promise<Response> {
   }
   return teamPage('Half-price link', 'link', `<div class="n"><div><h1>Half-price link after an audit</h1><p>It halves the setup fee of Starter, Scale or Domination for 7 days from the audit. Add-ons stay at full price.</p></div>
 <form method="get" action="/audit-link"><label>Business name<input name="company" required maxlength="120" value="${esc(company)}"></label><label>Day of the audit<input type="date" name="audit" required max="${today()}" value="${esc(day)}"></label><button>Make the link</button></form>${result}</div>`,
-  '.n{max-width:540px;display:grid;gap:24px}form{display:grid;gap:16px}label{display:grid;gap:6px;font-weight:600}input,textarea{font:inherit;padding:12px;border:1px solid #9aa0b5;border-radius:10px;background:#fff;color:inherit;width:100%}textarea{margin-top:12px;font-size:15px;word-break:break-all;user-select:all}button{font:inherit;font-weight:600;padding:14px;border:0;border-radius:999px;background:#6a48f2;color:#fff;cursor:pointer}');
+  '.n{max-width:540px;display:grid;gap:24px}' + FORM + 'textarea{margin-top:12px;font-size:15px;word-break:break-all;user-select:all}');
 }

@@ -6,7 +6,7 @@ export const TEAM = 'info@victorysync.com';
 const auth = () => { const key = process.env.SUPABASE_SECRET_KEY || ''; return { apikey: key, Authorization: `Bearer ${key}` }; };
 
 /** Saves a file and never replaces one. False means that a file with this name is already there. */
-async function put(file: string, type: string, body: string | Buffer, folder = 'signed-contracts'): Promise<boolean> {
+export async function put(file: string, type: string, body: string | Buffer, folder = 'signed-contracts'): Promise<boolean> {
   const r = await fetch(`${STORE}/${folder}/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'false' }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
   if (r.ok) return true;
   const why = await r.text();
@@ -31,14 +31,16 @@ export async function readFile(file: string): Promise<Buffer | null> {
   if (r.status === 404 || /not.?found/i.test(await r.text())) return null;
   throw new Error(`storage ${r.status}`);
 }
-async function names(folder: string): Promise<string[]> {
+/** How many files a folder inside a private folder holds, up to 100. */
+export const count = async (folder: string, inside: string) => (await names(folder, inside, 100)).length;
+async function names(folder: string, prefix = '', limit = 1000): Promise<string[]> {
   const out: string[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const r = await fetch(`${STORE}/list/${folder}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix: '', limit: 1000, offset, sortBy: { column: 'name', order: 'desc' } }), signal: AbortSignal.timeout(9000) });
+  for (let offset = 0; ; offset += limit) {
+    const r = await fetch(`${STORE}/list/${folder}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit, offset, sortBy: { column: 'name', order: 'desc' } }), signal: AbortSignal.timeout(9000) });
     if (!r.ok) throw new Error(`storage ${r.status}`);
     const page = await r.json() as { name: string }[];
     out.push(...page.map((f) => f.name));
-    if (page.length < 1000) return out;
+    if (page.length < limit || limit < 1000) return out;
   }
 }
 export const listContracts = async () => (await names('signed-contracts')).filter((n) => n.endsWith('.html'));
