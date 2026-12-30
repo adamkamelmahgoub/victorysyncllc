@@ -12,6 +12,7 @@ const routeSource = (path) => {
   if (path === '/terms') return ['content/legal/terms-of-service.md'];
   if (path === '/privacy-policy') return ['content/legal/privacy-policy.md'];
   if (path.startsWith('/victorysync-vs-')) return ['client/src/site/content/compare.js'];
+  if (path === '/ads-and-calling') return ['client/public/ads-and-calling'];
   if (path === '/outsourced-receptionist') return ['client/src/site/content/receptionist.js'];
   return ['client/src/site/templates.js', 'client/src/site/content/copy.js'];
 };

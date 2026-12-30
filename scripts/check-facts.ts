@@ -27,6 +27,7 @@ const suppliedSeoPages = new Set([
   'lead-reactivation-service', 'in-house-receptionist-vs-outsourced', 'ai-receptionist-vs-answering-service',
 ].map((slug) => `/${slug}`));
 suppliedSeoPages.add('/clients'); // Client-provided profile copy includes Pro Restoration's stated coverage.
+suppliedSeoPages.add('/ads-and-calling'); // It sells an add-on called 24/7 Coverage.
 for (const file of files) {
   const html = readFileSync(file, 'utf8');
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;

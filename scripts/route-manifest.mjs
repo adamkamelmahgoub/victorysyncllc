@@ -11,6 +11,8 @@ export const publicRoutes = [
   { path: '/sales-closers', label: 'Sales Closers', summary: 'Human-led sales conversations and approved handoffs.', priority: '0.8' },
   { path: '/ai-automation', label: 'AI-Assisted Operations', summary: 'Tools that support human agents and workflows.', priority: '0.8' },
   { path: '/digital-marketing', label: 'Digital Marketing', summary: 'SEO, paid media, content, email, website work, and analytics.', priority: '0.9' },
+  // A finished page of its own in client/public/ads-and-calling, so generate-pages leaves it alone.
+  { path: '/ads-and-calling', label: 'Ads and Calling Packages', summary: 'Marketing packages and calling add-ons for home service companies, with prices and online sign up.', priority: '0.9', standalone: true },
   { path: '/pricing', label: 'Pricing', summary: 'Starter pricing and custom quote information.', priority: '0.8' },
   { path: '/platform', label: 'Platform', summary: 'Campaign visibility and reporting.', priority: '0.7' },
   { path: '/about-us', label: 'About Us', summary: 'Company background and operating model.', priority: '0.7' },

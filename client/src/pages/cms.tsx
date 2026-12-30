@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { publicRoutes } from '../../../scripts/route-manifest.mjs';
 import { CMS_ADMIN_GITHUB_ID, CMS_FILE, CMS_OWNER, CMS_REPO, emptyContent, safeAttribute, safeContent, safeUrl, type CmsBlock, type CmsContent, type ElementEdit, type SeoEdit } from '@/lib/cms';
 
-const pages = [...publicRoutes.map((route) => route.path), '/dashboard'];
+const pages = [...publicRoutes.filter((route) => !('standalone' in route)).map((route) => route.path), '/dashboard'];
 const api = `https://api.github.com/repos/${CMS_OWNER}/${CMS_REPO}`;
 const fileApi = `${api}/contents/${CMS_FILE}`;
 const draftKey = 'victorysync-cms-draft-v1';

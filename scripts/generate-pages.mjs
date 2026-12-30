@@ -187,7 +187,8 @@ ${content.includes('id="board"') ? '' : '<div id="board" hidden></div>'}
 const shell = join(out, 'index.html');
 if (!existsSync(join(out, 'app.html'))) renameSync(shell, join(out, 'app.html'));
 const pages = new Map();
-for (const { path } of publicRoutes) {
+for (const { path, standalone } of publicRoutes) {
+  if (standalone) continue;
   const key = path === '/' ? 'home' : path.slice(1);
   pages.set(path, page(key, body(key), search(key)));
 }
