@@ -58,6 +58,7 @@
     { "source": "/cms", "destination": "/cms.html" },
     { "source": "/audit-link", "destination": "/api/audit-link" },
     { "source": "/sign-ups", "destination": "/api/sign-ups" },
+    { "source": "/outreach", "destination": "/api/outreach" },
     { "source": "/services", "destination": "/services/index.html" },
     { "source": "/how-it-works", "destination": "/how-it-works/index.html" },
     { "source": "/clients", "destination": "/clients/index.html" },
