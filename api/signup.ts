@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readAuditLink, stillOpen } from './_lib/auditLink.js';
 import { canBill } from './_lib/billing.js';
 import { brandedEmail, contractPDF, mailContract, saveContract } from './_lib/contracts.js';
+import { complete as filledIn, fromOurPage, limiter, readOrder, readWho, text } from './_lib/who.js';
 // The page and this file share one price list and one contract.
 // @ts-expect-error plain JavaScript, no types
 import { quote, usd } from '../client/public/ads-and-calling/pricing.js';
@@ -11,19 +12,10 @@ import { quote, usd } from '../client/public/ads-and-calling/pricing.js';
 import { contractHTML, INITIALS, VERSION, day, esc, plusDays } from '../client/public/ads-and-calling/contract.js';
 
 const PAGE = '/ads-and-calling';
-const recent = new Map<string, number[]>();
+const tooMany = limiter(5);
 const reply = (status: number, body: Record<string, unknown>) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-const text = (value: unknown, max = 200) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const same = (a: string, b: string) => a.toLowerCase().replace(/\s+/g, ' ') === b.toLowerCase().replace(/\s+/g, ' ');
 
-function tooMany(ip: string): boolean {
-  const now = Date.now();
-  if (recent.size > 5000) recent.clear();
-  const hits = (recent.get(ip) || []).filter((t) => now - t < 10 * 60_000);
-  hits.push(now);
-  recent.set(ip, hits);
-  return hits.length > 5;
-}
 /** Tells the page whether sign up can work, and whether Stripe is in test mode. Never says more about the keys. */
 export async function GET(request: Request): Promise<Response> {
   const key = process.env.STRIPE_SECRET_KEY || '';
@@ -34,32 +26,27 @@ export async function GET(request: Request): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
-  const origin = request.headers.get('origin');
-  // Some browsers leave Origin out of a same-site request and say so in Sec-Fetch-Site instead.
-  const ours = origin ? URL.canParse(origin) && new URL(origin).host === host : request.headers.get('sec-fetch-site') === 'same-origin';
-  if (!host || !ours) return reply(403, { ok: false, reason: 'origin' });
+  if (!host || !fromOurPage(request)) return reply(403, { ok: false, reason: 'origin' });
   const site = `${request.headers.get('x-forwarded-proto') || 'https'}://${host}`;
   const stripeKey = process.env.STRIPE_SECRET_KEY, mailKey = process.env.RESEND_API_KEY, saveKey = process.env.SUPABASE_SECRET_KEY;
   if (!stripeKey || !mailKey || !saveKey) { console.error('Sign up is missing its Stripe, email or storage key'); return reply(503, { ok: false, reason: 'setup' }); }
 
   let input: any;
   try { input = JSON.parse((await request.text()).slice(0, 20_000)); if (!input || typeof input !== 'object') throw 0; } catch { return reply(400, { ok: false, reason: 'invalid' }); }
-  const w = input.who || {};
-  const who = { company: text(w.company), state: text(w.state, 60), type: text(w.type, 40), area: text(w.area, 500), name: text(w.name, 120), title: text(w.title, 80), email: text(w.email), phone: text(w.phone, 40), budget: Math.round(Number(w.budget)) || 0 };
-  const o = input.order || {};
+  const who = readWho(input.who);
   const token = text(input.link, 800), link = readAuditLink(token), half = stillOpen(link);
   // They were shown the half price. Don't charge them the full one without asking.
   if (token && !half) return reply(409, { ok: false, reason: 'link' });
   // The price is worked out here again. Nothing the browser says about money is used.
-  const q = quote({ pkg: text(o.pkg, 20), ans: Array.isArray(o.ans) ? o.ans.map((x: unknown) => text(x, 20)) : [], appt: text(o.appt, 20), revive: text(o.revive, 20), dialer: o.dialer === true, audit: half });
+  const q = quote({ ...readOrder(input.order), audit: half });
   const initials: string[] = Array.isArray(input.initials) ? input.initials.map((x: unknown) => text(x, 4)) : [];
   const signature = text(input.signature, 120);
-  const complete = q.today > 0 && who.company && who.state && who.type && who.area && who.name && who.title && /^\S+@\S+\.\S+$/.test(who.email) && who.phone.replace(/\D/g, '').length >= 10
+  const complete = q.today > 0 && filledIn(who)
     && (!q.ads || who.budget > 0) && !(q.order.pkg === 'scale' && who.budget > 5000);
   const signed = input.agree === true && same(signature, who.name) && initials.length === INITIALS.length && initials.every((x) => x.length >= 2);
   if (!complete || !signed || text(input.version, 40) !== VERSION) return reply(400, { ok: false, reason: 'invalid' });
   const ip = (request.headers.get('x-forwarded-for') || '').split(',')[0].trim();
-  if (tooMany(ip || 'unknown')) return reply(429, { ok: false, reason: 'limit' });
+  if (tooMany(request)) return reply(429, { ok: false, reason: 'limit' });
 
   const at = new Date();
   const body = contractHTML(q.order, who, { initials, name: signature }, at);

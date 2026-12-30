@@ -1,13 +1,14 @@
 /** The private folder for signed contracts in the VictorySync Supabase project, and the branded email that carries them. */
 import type { AuditLink } from './auditLink.js';
+import type { Who } from './who.js';
 import { contractPDF } from './pdf.js';
 const STORE = 'https://edsyhtlaqwiicxlzorca.supabase.co/storage/v1/object';
 export const TEAM = 'info@victorysync.com';
 const auth = () => { const key = process.env.SUPABASE_SECRET_KEY || ''; return { apikey: key, Authorization: `Bearer ${key}` }; };
 
-/** Saves a file and never replaces one. False means that a file with this name is already there. */
-export async function put(file: string, type: string, body: string | Buffer, folder = 'signed-contracts'): Promise<boolean> {
-  const r = await fetch(`${STORE}/${folder}/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'false' }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
+/** Saves a file, and replaces one only when asked to. False means that a file with this name is already there. */
+export async function put(file: string, type: string, body: string | Buffer, folder = 'signed-contracts', replace = false): Promise<boolean> {
+  const r = await fetch(`${STORE}/${folder}/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': String(replace) }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
   if (r.ok) return true;
   const why = await r.text();
   if (r.status === 409 || /duplicate|already exists/i.test(why)) return false;
@@ -19,8 +20,8 @@ export async function saveContract(file: string, html: string, pdf: Buffer): Pro
   await put(file.replace(/\.html$/, '.pdf'), 'application/pdf', pdf);
   return fresh;
 }
-export async function readContract(file: string): Promise<string> {
-  const r = await fetch(`${STORE}/authenticated/signed-contracts/${file}`, { headers: auth(), signal: AbortSignal.timeout(9000) });
+export async function readContract(file: string, folder = 'signed-contracts'): Promise<string> {
+  const r = await fetch(`${STORE}/authenticated/${folder}/${file}`, { headers: auth(), signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error(`storage ${r.status}`);
   return r.text();
 }
@@ -33,10 +34,10 @@ export async function readFile(file: string): Promise<Buffer | null> {
 }
 /** How many files a folder inside a private folder holds, up to 100. */
 export const count = async (folder: string, inside: string) => (await names(folder, inside, 100)).length;
-async function names(folder: string, prefix = '', limit = 1000): Promise<string[]> {
+async function names(folder: string, prefix = '', limit = 1000, column = 'name'): Promise<string[]> {
   const out: string[] = [];
   for (let offset = 0; ; offset += limit) {
-    const r = await fetch(`${STORE}/list/${folder}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit, offset, sortBy: { column: 'name', order: 'desc' } }), signal: AbortSignal.timeout(9000) });
+    const r = await fetch(`${STORE}/list/${folder}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify({ prefix, limit, offset, sortBy: { column, order: 'desc' } }), signal: AbortSignal.timeout(9000) });
     if (!r.ok) throw new Error(`storage ${r.status}`);
     const page = await r.json() as { name: string }[];
     out.push(...page.map((f) => f.name));
@@ -50,6 +51,16 @@ export async function rememberLink(l: AuditLink): Promise<void> {
   await put(`${l.until}_${Buffer.from(l.company).toString('base64url')}.json`, 'application/json', JSON.stringify(l), 'half-price-links');
 }
 export const listLinks = async (): Promise<AuditLink[]> => (await names('half-price-links')).flatMap((n) => { const m = n.match(/^(\d{4}-\d{2}-\d{2})_([\w-]+)\.json$/); return m ? [{ until: m[1], company: Buffer.from(m[2], 'base64url').toString() }] : []; });
+/** People who filled in their details and went on to the contract. One file for each visit, and going back replaces it. */
+export type Draft = { at: string; who: Who; order: Record<string, unknown>; link: string };
+const DRAFTS = 'unfinished-sign-ups';
+export async function saveDraft(id: string, draft: Draft): Promise<void> { await put(`${id}.json`, 'application/json', JSON.stringify(draft), DRAFTS, true); }
+/** The newest 300. */
+export async function listDrafts(): Promise<Draft[]> {
+  const files = (await names(DRAFTS, '', 300, 'updated_at')).filter((n) => n.endsWith('.json')), out: Draft[] = [];
+  for (let i = 0; i < files.length; i += 30) out.push(...await Promise.all(files.slice(i, i + 30).map(async (f) => JSON.parse(await readContract(f, DRAFTS)) as Draft)));
+  return out;
+}
 export { contractPDF };
 
 const FONT = "'Mona Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif";

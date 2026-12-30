@@ -25,6 +25,9 @@ $('#groups').innerHTML = [
 /* ---------- sign up ---------- */
 const blank = () => ({ step: 0, order: { pkg: 'scale', ans: ['hours'], appt: '', revive: '', dialer: false, audit: false }, who: {}, ini: '', done: [], sign: '', agree: false });
 let S = blank(), box = $('#signup'), busy = false;
+// Going on to the contract keeps the business details and the order, so we can help someone who doesn't finish. The page says so.
+const VISIT = (() => { const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''); try { return sessionStorage.vsVisit ||= id() } catch { return id() } })();
+const keep = () => { if (LIVE) fetch('/api/signup-details', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: VISIT, who: S.who, order: order(), link: LINK?.open ? TOKEN : '' }) }).catch(() => {}) };
 const STEPS = ['Order', 'Business', 'Contract', 'Payment'];
 const today = () => new Date().toLocaleDateString('en-CA');
 // Half-price setup comes from a link we send after an audit. The preview has a box to show how it looks.
@@ -61,12 +64,13 @@ function bizStep() {
   return `<h2>Tell us who’s signing</h2><p>The person who signs is also the one who approves our work.</p><div class="f">${fields().map(([k, l, h, ac, w]) => `<label class="${w || ''}">${l}${h ? `<small>${h}</small>` : ''}${k === 'type'
     ? `<select id="w-type">${['', 'LLC', 'corporation', 'partnership', 'sole proprietorship'].map(x => `<option value="${x}"${S.who.type === x ? ' selected' : ''}>${x ? x[0].toUpperCase() + x.slice(1) : 'Choose one'}</option>`).join('')}</select>`
     : `<input id="w-${k}" type="${k === 'email' ? 'email' : k === 'phone' ? 'tel' : 'text'}"${k === 'budget' ? ' inputmode="numeric"' : ''}${ac ? ` autocomplete="${ac}"` : ''} value="${esc(S.who[k])}" aria-describedby="e-${k}">`}<span class="err" id="e-${k}" aria-live="polite"></span></label>`).join('')}</div>
+<p>We save these details when you go on, so we can help if you don’t finish. See our <a href="/privacy-policy" target="_blank" rel="noopener">privacy policy</a>.</p>
 <div class="go"><button class="btn" type="submit">Next: read the contract</button></div>`;
 }
 const sig = () => ({ initials: INITIALS.map((_, i) => S.done[i] ? S.ini : ''), name: S.sign });
 function signStep() {
   return `<h2>Read it, then sign</h2><div class="doc" id="doc" tabindex="0" role="region" aria-label="Contract">${contractHTML(order(), S.who, sig())}</div>
-<div><label class="lb" style="max-width:220px">Your initials<input id="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.ini)}"></label><p style="padding:18px 0 10px">Then initial each of these ten points.</p>
+<div><label class="lb" style="max-width:220px">Your initials<input id="ini" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(S.ini)}"></label><p style="padding:18px 0 10px">Then initial each of these points.</p>
 ${INITIALS.map(([t, s], i) => `<div class="ini"><span>${t} <span style="color:var(--mute)">(section ${s})</span></span><button type="button" data-ini="${i}" aria-pressed="${!!S.done[i]}" aria-label="Initial: ${t}">${S.done[i] ? esc(S.ini) : 'Initial'}</button></div>`).join('')}<span class="err" id="e-ini" aria-live="polite"></span></div>
 <div style="display:grid;gap:14px"><label class="lb">Type your full name to sign<input id="sign" autocomplete="off" value="${esc(S.sign)}"></label><p class="sg" id="sg" aria-hidden="true">${esc(S.sign)}</p>
 <label class="opt" style="border:0;padding:0"><input type="checkbox" id="agree"${S.agree ? ' checked' : ''}><span>I agree to sign online, and I have the right to sign for ${esc(S.who.company)}.</span><span></span></label><span class="err" id="e-sign" aria-live="polite"></span></div>
@@ -129,14 +133,14 @@ box.addEventListener('submit', async e => {
   else if (S.step === 1) {
     let bad;
     for (const [k] of fields()) {
-      const v = S.who[k] || ''; let m = v ? '' : 'Please fill this in.';
+      const v = String(S.who[k] || ''); let m = v ? '' : 'Please fill this in.';
       if (v && k === 'email' && !/^\S+@\S+\.\S+$/.test(v)) m = 'Check the email address.';
       if (v && k === 'phone' && v.replace(/\D/g, '').length < 10) m = 'Enter a phone number with its area code.';
       if (v && k === 'budget') { const n = +v.replace(/[$,\s]/g, ''); if (!(n > 0)) m = 'Enter an amount, like 2000.'; else if (order().pkg === 'scale' && n > 5000) m = 'Scale covers up to $5,000 a month. Domination has no limit.'; else S.who.budget = n }
       say(k, m); if (m) { const el = $('#w-' + k); el.setAttribute('aria-invalid', true); bad ||= el }
     }
     if (bad) return bad.focus();
-    S.step = 2;
+    S.step = 2; keep();
   } else if (S.step === 2) {
     if (INITIALS.some((_, i) => !S.done[i])) { say('ini', `Initial all ${INITIALS.length} points to go on.`); return $('[data-ini][aria-pressed=false]', box).focus() }
     say('ini', '');
