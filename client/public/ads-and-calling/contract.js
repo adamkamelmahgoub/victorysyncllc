@@ -1,7 +1,7 @@
 import { usd, PKG, REVIVE, quote } from './pricing.js';
 import { SECTIONS, SCHEDULE_A, SCHEDULE_B, SCHEDULE_C, INITIALS } from './contract-text.js';
 export { INITIALS };
-export const VERSION = '2026-12-30 calling';
+export const VERSION = '2026-12-30 v3';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x };
 export const day = d => new Date(d).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });

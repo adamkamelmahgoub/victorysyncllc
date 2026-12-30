@@ -138,7 +138,7 @@ box.addEventListener('submit', async e => {
     if (bad) return bad.focus();
     S.step = 2;
   } else if (S.step === 2) {
-    if (INITIALS.some((_, i) => !S.done[i])) { say('ini', 'Initial all ten points to go on.'); return $('[data-ini][aria-pressed=false]', box).focus() }
+    if (INITIALS.some((_, i) => !S.done[i])) { say('ini', `Initial all ${INITIALS.length} points to go on.`); return $('[data-ini][aria-pressed=false]', box).focus() }
     say('ini', '');
     const same = (a, b) => a.toLowerCase().replace(/\s+/g, ' ') === b.toLowerCase().replace(/\s+/g, ' ');
     if (!same(S.sign, S.who.name)) { say('sign', `Type your name the way you gave it: ${S.who.name}.`); return $('#sign').focus() }
