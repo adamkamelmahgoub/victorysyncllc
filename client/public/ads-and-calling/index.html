@@ -6,7 +6,7 @@
 <link rel="canonical" href="https://www.victorysync.com/ads-and-calling">
 <meta property="og:title" content="Ads and Calling for Home Service Companies"><meta property="og:description" content="We run your ads, then call every new lead within 5 minutes on weekdays. See every package, add-on and price."><meta property="og:url" content="https://www.victorysync.com/ads-and-calling"><meta property="og:type" content="website"><meta property="og:image" content="https://www.victorysync.com/og-image.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/vs_favicon_32.png">
-<meta name="description" content="We run your Google and Facebook ads, then call every new lead within 5 minutes, weekdays 8 AM to 6 PM your time. $4,495 a month plus your ad budget.">
+<meta name="description" content="Marketing and calling packages for roofing, HVAC and plumbing companies. We run your ads, answer your phone and call new leads. See every price and sign up online.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Mona Sans";font-weight:200 900;font-display:swap;src:url(/ads-and-calling/mona-sans.woff2) format("woff2")}
@@ -81,9 +81,12 @@ header .tel:hover{text-decoration:underline}
 .add{padding-block:clamp(64px,8vw,116px)}
 .add .hd{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,6fr);gap:18px clamp(32px,6vw,96px);align-items:end;margin-bottom:clamp(28px,4vw,52px)}
 .add .hd p{font-size:19px;line-height:1.45;max-width:30em}
+.lt{border-bottom:1px solid var(--line);padding-bottom:clamp(20px,3vw,36px);margin-bottom:clamp(28px,4vw,52px)}.lt .col{border-color:var(--line)}.lt .col:first-child{border-left:0;padding-left:0}.lt .col .for,.lt .col .set,.lt .col li{color:var(--mute)}.lt .col .for,.lt .col .set{min-height:0}.lt .col .for{min-height:2.84em}.lt .col li{border-color:var(--line)}.lt .col summary::after{filter:none}.bt{display:grid;gap:10px;justify-items:center}.lt .bt .btn{width:100%}.bt .with{color:var(--violet);font-weight:600;font-size:16px;padding:6px;text-underline-offset:3px}
+@media(max-width:1080px){.lt .col:nth-child(odd){border-left:0;padding-left:0}}@media(max-width:640px){.lt .col:nth-child(n){padding-left:20px}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .grp{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:4px clamp(24px,4vw,64px);border-top:1px solid var(--ink);padding-block:22px 34px}
 .grp h3{font-size:22px;font-weight:500;letter-spacing:-.035em;padding-top:14px}
-.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 28px;padding:16px 0;border-top:1px solid var(--line)}
+.it{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto 150px;align-items:center;gap:4px 28px;padding:16px 0;border-top:1px solid var(--line)}
 .it:first-child{border-top:0}
 .it b{font-weight:600;font-size:18px}
 .it p{color:var(--mute);max-width:34em;font-size:16px}
@@ -149,7 +152,7 @@ button.btn{border:0;cursor:pointer;font-family:inherit}
 @media(max-width:900px){.flow,.add .hd,.grp{grid-template-columns:minmax(0,1fr)}.sum{position:static}.tot{display:flex!important}.grp h3{padding-top:0}}
 @media(max-width:640px){.cols,.how,.f{grid-template-columns:minmax(0,1fr)}.cols{row-gap:0;margin-inline:-20px}.col{border-left:0;border-top:1px solid #ffffff2b;padding:26px 20px}.col.on{border-radius:0}.col.on+.col{border-top:0}
  .opt{grid-template-columns:24px minmax(0,1fr);}.opt .c{grid-column:2;text-align:left}.opt .c small{display:inline;margin-left:8px}
- .it{grid-template-columns:minmax(0,1fr)}.it .c{text-align:left}.it .c small{display:inline;margin-left:8px}
+ .it{grid-template-columns:minmax(0,1fr)}.it .bt{justify-items:start;padding-top:8px}.it .c{text-align:left}.it .c small{display:inline;margin-left:8px}
  .doc{max-height:56vh}.stepbar{gap:0 15px;font-size:15px;padding-block:8px 18px}.stepbar .back{flex-basis:100%;text-align:left}.go .btn{width:100%}}
 
 /* check us */
@@ -227,7 +230,7 @@ footer div{display:grid;align-content:start;justify-items:start}
   <div class="pitch">
     <h1>We run your ads, then call every lead within 5 minutes.</h1>
     <p class="sub">For roofing, HVAC and plumbing companies. Real people call your new leads and answer your phone, weekdays <span class="nw">8 AM to 6 PM</span> your time.</p>
-    <p class="fee">$4,495 a month plus your ad budget. Packages start at $1,595.</p>
+    <p class="fee">$4,495 a month plus your ad budget. Calling without marketing starts at $995.</p>
     <div class="act" id="cta"><div class="two"><a class="btn" href="/book-call">Book my free audit</a><a class="btn l" href="#packages">See packages</a></div>
     <span>15 minutes on video. You leave with 3 fixes, whether you hire us or not.</span></div>
   </div>
@@ -244,21 +247,22 @@ footer div{display:grid;align-content:start;justify-items:start}
 </div></section>
 
 <section class="pk" id="packages"><div class="in">
-  <div class="hd"><h2>Three packages, one team</h2><p>Every package is month to month. Your ad budget is separate: you pay Google and Meta directly, and we add nothing on top.</p></div>
+  <div class="hd"><h2>Marketing packages</h2><p>Every package is month to month. Your ad budget is separate: you pay Google and Meta directly, and we add nothing on top.</p></div>
   <div class="cols" id="cols"></div>
 </div></section>
 
-<section class="add" id="add-ons"><div class="in">
-  <div class="hd"><h2>Add what you’re missing</h2><p>With any package, one calling service is 10% off and two or more are 15% off. When a set price for the two together is lower, you pay that.</p></div>
+<section class="add" id="calling"><div class="in" id="add-ons">
+  <div class="hd"><h2>Calling packages</h2><p>Buy any of these with or without marketing. With a marketing package, one calling service is 10% off and two or more are 15% off. When a set price for the two together is lower, you pay that.</p></div>
+  <div class="cols lt" id="calls"></div>
   <div id="groups"></div>
   <h2 style="margin-top:clamp(48px,6vw,84px)">Sign up without a sales call</h2>
   <ol class="how">
-    <li><b>Pick a package</b><p>Add what you want and see the full price as you go.</p></li>
+    <li><b>Pick what you need</b><p>Marketing, calling or both. You see the full price as you go.</p></li>
     <li><b>Read and sign</b><p>The contract has your order filled in. You sign it on this page.</p></li>
     <li><b>Pay the setup</b><p>You pay on Stripe’s secure page. The monthly fee starts 14 days after you sign.</p></li>
     <li><b>Meet us</b><p>Our first call with you is within 3 business days of your payment.</p></li>
   </ol>
-  <p class="fine">Cancel with 14 days’ notice. Added calling and appointment setting run for at least 30 days. Fees aren’t refunded. Extra calls are $1.75 each and extra Domination hours are $15, only after you agree. Sales tax is extra where it applies.</p>
+  <p class="fine">Cancel with 14 days’ notice. Calling and appointment setting run for at least 30 days. Fees aren’t refunded. Extra calls are $1.75 each and extra Domination hours are $15, only after you agree. Sales tax is extra where it applies.</p>
 </div></section>
 
 <section class="chk"><div class="in">
@@ -276,7 +280,8 @@ footer div{display:grid;align-content:start;justify-items:start}
   <h2>Before you book</h2>
   <div>
     <details open><summary>Who calls my leads?</summary><p>Our own people. They work in Cairo, are hired for clear English, and are managed from Millstone Township, New Jersey. They use your company’s name and give only the prices and answers you approved.</p></details>
-    <details><summary>What happens in the evening and on weekends?</summary><p>Scale with calling covers weekdays from 8 AM to 6 PM your time. For evenings and weekends you can add Overflow and After-Hours, or 24/7 Coverage. The 5 minute call to new leads comes with 24/7 Coverage, not with Overflow and After-Hours.</p></details>
+    <details><summary>Can I buy calling without marketing?</summary><p>Yes. Every calling package works by itself, with the leads and calls you already get. You can add marketing later.</p></details>
+    <details><summary>What happens in the evening and on weekends?</summary><p>Scale with calling and Business Hours cover weekdays from 8 AM to 6 PM your time. For evenings and weekends you can add Overflow and After-Hours, or 24/7 Coverage. The 5 minute call to new leads comes with 24/7 Coverage, not with Overflow and After-Hours.</p></details>
     <details><summary>How soon does it start?</summary><p>Our first call with you is within 3 business days of your setup payment. Building your pages and ads takes about 14 days, if we have your access and photos in time.</p></details>
     <details><summary>What do you need from me?</summary><p>Access to your accounts and your photos within 5 business days. Then an answer on each draft within 2 business days. If we don’t hear back by then, the draft counts as approved.</p></details>
     <details><summary>Can I listen to the calls?</summary><p>Yes, to the ones we record. You approve the notice that callers hear before we record anything.</p></details>

@@ -61,9 +61,8 @@ function setJ(i,anim){const seg=$('#seg');if(!seg)return;ji=i;const bs=$$('butto
 if(seg.scrollWidth>seg.clientWidth)seg.scrollTo({left:b.offsetLeft-16,behavior:anim&&ok()?'smooth':'auto'});
 $('#jn').textContent=i+1;$('#js').textContent=JS[i][2];$('#jt').textContent=JS[i][0];$('#jd').textContent=JS[i][1];$('#jlog').innerHTML=JS.slice(0,i+1).map(s=>`<li>${s[3]}</li>`).join('');
 if(anim&&ok()){G.fromTo('#jt,#jd',{y:24,opacity:0},{y:0,opacity:1,duration:.6,stagger:.06,ease:'power3.out',overwrite:true});G.from('#jlog li:last-child',{x:-14,opacity:0,duration:.5,ease:'power3.out'})}}
-function est(){const a=$('#e-a');if(!a)return;const h=$('#e-h'),w=a.value*h.value*PD.rate;[a,h].forEach(fill);$('#e-ao').textContent=a.value;$('#e-ho').textContent=h.value;$('#e-w').textContent=money(w);$('#e-m').textContent=money(w*52/12)}
 function calc(){if(!$('#calc'))return;const o=PD.calc,v=o.calc.map((x,i)=>{const el=$('#k'+i),n=+el.value;fill(el);$('#k'+i+'o').textContent=unit(x,n);return n}),[t,s1,s2]=calcVals(o,v,PD.rate);$('#c-main').textContent=t;$('#c-main').style.setProperty('font-size',t.length>8?'clamp(2.75rem,6.6vw,7rem)':'','important');$('#c-s1').textContent=s1;$('#c-s2').textContent=s2}
-function vtick(){const b=$('#vcalc');if(!b)return;const q=+$('#vq').value,mi=$('#vm'),m=mi?+mi.value:1,v=billVals(BILL[b.dataset.bill](q,m),PD.rate);$('#vqo').textContent=q;if(mi)$('#vmo').textContent=m;$$('input',b).forEach(fill);['a','h','w'].forEach((k,i)=>$('#v-'+k).textContent=v[i])}
+function vtick(){const b=$('#vcalc');if(!b)return;const q=+$('#vq').value,mi=$('#vm'),m=mi?+mi.value:1,v=billVals(BILL[b.dataset.bill](q,m));$('#vqo').textContent=q;if(mi)$('#vmo').textContent=m;$$('input',b).forEach(fill);$('#v-a').textContent=v[0]}
 /* quick check of how leads are handled */
 let QA=[];
 function quiz(anim){const b=$('#quiz');if(!b)return;const i=QA.length;
@@ -93,7 +92,7 @@ const bk=T.closest('.bak');if(bk){formStep(bk.closest('form'),1);return}
 const tl=T.closest('a[href^="tel:"],a[href*="wa.me"]');if(tl)track('direct_contact',{to:tl.href.startsWith('tel')?'phone':'whatsapp',page:cur});
 const j=ev.target.closest('[data-j]');if(j){clearInterval(jt);setJ(+j.dataset.j,true)}
 if(ev.target.closest('[data-replay]')&&ok())G.fromTo('#chat .bub',{opacity:0,y:16},{opacity:1,y:0,duration:.5,stagger:.7,ease:'power3.out'})});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.closest('#est'))est();if(t.closest('#calc'))calc();if(t.closest('#vcalc'))vtick();if(t.dataset.k)S.a[t.dataset.k]=t.value;});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.closest('#calc'))calc();if(t.closest('#vcalc'))vtick();if(t.dataset.k)S.a[t.dataset.k]=t.value;});
 document.addEventListener('submit',ev=>{const f=ev.target;if(f.id==='ask'){ev.preventDefault();S.a.web=$('#ask-web').value;openSheet('audit','hero');return}
 if(!f.classList.contains('aform'))return;ev.preventDefault();const a=S.a,E={},n=+f.dataset.step;
 if(n===1){if(!a.need)E.need='Choose what we should look at.';if(!a.ind)E.ind='Choose your industry.'}
@@ -132,10 +131,10 @@ document.addEventListener('click',ev=>{const j=ev.target.closest('[data-jump]');
 /* ---------- pages: every page is real HTML; links swap it in behind the sweep ---------- */
 const NAVFOR=k=>SERVICE.includes(k)?'services':k==='help-center'?'faq':k,SERVICE=SV.map(s=>s[0]);
 const slugOf=p=>p.replace(/^\/|\/$/g,'')||'home';
-const OUTSIDE=/^\/(blog|calling-consultation|digital-marketing-consultation|dashboard|cms|login|register|signup|checkout|api|assets|_hcms|hs)(\/|\.|$)/;
+const OUTSIDE=/^\/(blog|calling-consultation|digital-marketing-consultation|dashboard|cms|login|register|signup|checkout|ads-and-calling|audit-link|api|assets|_hcms|hs)(\/|\.|$)/;
 function attach(){cur=main.dataset.page;clearInterval(jt);if(jio)jio.disconnect();QA=[];const ask=$('#ask-web');if(ask)ask.value=S.a.web;
 const r0=$('#main .aform[data-step]');if(r0){const p=$('input[data-k=email]',r0).id.split('-')[0],w=document.createElement('div');if(S.a.need||S.a.ind||S.a.email||S.a.web){w.innerHTML=auditForm(p);r0.replaceWith(w.firstChild)}}
-mountBoard();ribbons();$$('a',links).forEach(a=>a.getAttribute('href')==='/'+NAVFOR(cur)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));closeMenu();est();calc();vtick();tick();
+mountBoard();ribbons();$$('a',links).forEach(a=>a.getAttribute('href')==='/'+NAVFOR(cur)?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));closeMenu();calc();vtick();tick();
 if($('#journey')){setJ(0);jio=new IntersectionObserver(en=>{if(en[0].isIntersecting){jio.disconnect();if(!ok()){setJ(5);return}jt=setInterval(()=>{ji>=5?clearInterval(jt):setJ(ji+1,true)},2200)}},{threshold:.45});jio.observe($('#journey'))}}
 const cache=new Map(),getPage=p=>{if(!cache.has(p))cache.set(p,fetch(p,{headers:{Accept:'text/html'}}).then(r=>{if(!r.ok||r.redirected&&slugOf(new URL(r.url).pathname)!==slugOf(p))throw 0;return r.text()}).then(t=>{const d=new DOMParser().parseFromString(t,'text/html');if(!d.querySelector('#main[data-page]'))throw 0;return d}).catch(x=>{cache.delete(p);throw x}));return cache.get(p)};
 function put(d){if(ctx){ctx.revert();ctx=null}document.body.appendChild(board);board.hidden=true;const m=d.querySelector('#main');main.innerHTML=m.innerHTML;main.dataset.page=m.dataset.page;PD=JSON.parse(d.getElementById('pd').textContent);

@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { publicRoutes } from './route-manifest.mjs';
-import { siteFacts, siteOrigin, phoneHref, whatsappHref, postalAddress } from '../client/src/config/siteFacts.ts';
+import { siteFacts, startingPriceLabel, siteOrigin, phoneHref, whatsappHref, postalAddress } from '../client/src/config/siteFacts.ts';
 import { VS } from '../client/src/site/content/copy.js';
 import { VSEO } from '../client/src/site/content/seo.js';
 import { answerFaq } from '../client/src/site/content/answers.js';
@@ -11,10 +11,12 @@ import { VSX } from '../client/src/site/content/compare.js';
 import { P, tplA, tplB, tplC, footer, hero, FAQ, AUR } from '../client/src/site/templates.js';
 import { e, HC, calcVals, unit, billVals } from '../client/src/site/shared.js';
 import { BILL } from '../client/src/site/bill.js';
+import { ANS, APPT } from '../client/public/ads-and-calling/pricing.js';
 
 const root = resolve(import.meta.dirname, '..');
 const out = join(root, 'dist', 'public');
-const rate = siteFacts.starterRateUsd;
+const rate = ANS.hours.m / 100; // the Business Hours package, for the in-house comparison
+if (siteFacts.callingFromUsd !== ANS.overflow.m / 100) throw new Error('siteFacts.callingFromUsd must match the price list');
 const usd = (n) => '$' + Math.round(n).toLocaleString('en-US');
 
 // ---------- built assets
@@ -29,7 +31,7 @@ const preloadJs = (entry.imports || []).map((k) => `<link rel="modulepreload" hr
 const pretty = (p) => p.replace(/^\+1-(\d{3})-(\d{3}-\d{4})$/, '($1) $2');
 const href = (p) => `tel:${p.replace(/[^+\d]/g, '')}`;
 const swaps = [
-  ['{{RATE}}', `$${rate}`], ['{{WEEK}}', `${usd(rate * 20)} a week`], ['{{W40}}', usd(rate * 40)], ['{{M40}}', usd(rate * 40 * 52 / 12)],
+  ['{{FROM}}', `${usd(ANS.overflow.m / 100)} a month`], ['{{ANSWER}}', `${usd(ANS.hours.m / 100)} a month`], ['{{CALLER}}', `${usd(APPT.part.m / 100)} a month`],
   ['tel:+18482161220', phoneHref], ['(848) 216-1220', pretty(siteFacts.phoneUS)],
   ['tel:+17323286846', href(siteFacts.phoneUS2)], ['(732) 328-6846', pretty(siteFacts.phoneUS2)],
   ['https://wa.me/201070394707', whatsappHref], ['mailto:info@victorysync.com', `mailto:${siteFacts.email}`],
@@ -66,7 +68,7 @@ function numbers(html, key) {
     const type = VSX.by[key].calc;
     html = put(html, 'vqo', 100);
     if (type !== 'smith') html = put(html, 'vmo', 3);
-    billVals(BILL[type](100, type === 'smith' ? 1 : 3), rate).forEach((x, i) => { html = put(html, `v-${'ahw'[i]}`, x); });
+    billVals(BILL[type](100, type === 'smith' ? 1 : 3)).forEach((x, i) => { html = put(html, `v-${'ahw'[i]}`, x); });
   }
   if (html.includes('id="journey"')) {
     ['jt', 'jd', 'js'].forEach((id, i) => { html = put(html, id, JOURNEY[i]); });
@@ -124,7 +126,7 @@ function search(key) {
   const country = { '@type': 'Country', name: 'United States' };
   const graph = [{ '@type': 'WebPage', '@id': url, url, name: title, description: desc, publisher: ORG }];
   if (key === 'home') {
-    graph.push({ '@type': ['Organization', 'LocalBusiness'], ...ORG, name: siteFacts.brandName, legalName: siteFacts.legalName, alternateName: siteFacts.alternateNames, url: `${siteOrigin}/`, logo: `${siteOrigin}/LOGO_VS.png`, image: `${siteOrigin}/og-image.png`, email: siteFacts.email, telephone: [siteFacts.phoneUS, siteFacts.phoneUS2], priceRange: `From $${rate}/hr`, address: { '@type': 'PostalAddress', ...postalAddress }, areaServed: country, sameAs: ['https://clutch.co/profile/victorysync', 'https://partners.close.com/partner/victorysync-llc', 'https://www.upwork.com/agencies/1956546855026415688/', 'https://www.instagram.com/victorysyncllc/', 'https://www.facebook.com/profile.php?id=61578278896132'] });
+    graph.push({ '@type': ['Organization', 'LocalBusiness'], ...ORG, name: siteFacts.brandName, legalName: siteFacts.legalName, alternateName: siteFacts.alternateNames, url: `${siteOrigin}/`, logo: `${siteOrigin}/LOGO_VS.png`, image: `${siteOrigin}/og-image.png`, email: siteFacts.email, telephone: [siteFacts.phoneUS, siteFacts.phoneUS2], priceRange: startingPriceLabel, address: { '@type': 'PostalAddress', ...postalAddress }, areaServed: country, sameAs: ['https://clutch.co/profile/victorysync', 'https://partners.close.com/partner/victorysync-llc', 'https://www.upwork.com/agencies/1956546855026415688/', 'https://www.instagram.com/victorysyncllc/', 'https://www.facebook.com/profile.php?id=61578278896132'] });
   } else {
     graph.push({ '@type': 'BreadcrumbList', itemListElement: [['Home', `${siteOrigin}/`], [name, url]].map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b[0], item: b[1] })) });
   }

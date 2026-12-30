@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { postalAddress, siteFacts, siteOrigin, starterPriceLabel } from '../client/src/config/siteFacts';
+import { postalAddress, siteFacts, siteOrigin, startingPriceLabel } from '../client/src/config/siteFacts';
 
 const out = resolve(import.meta.dirname, '..', 'dist', 'public');
 const paths = [...readFileSync(join(out, 'sitemap.xml'), 'utf8')
@@ -34,7 +34,7 @@ for (const path of paths) {
         business.telephone !== siteFacts.phoneUS ||
         business.address?.streetAddress !== postalAddress.streetAddress ||
         business.address?.postalCode !== postalAddress.postalCode ||
-        business.priceRange !== starterPriceLabel ||
+        business.priceRange !== startingPriceLabel ||
         !Array.isArray(business.sameAs) || business.sameAs.length !== 6) {
       throw new Error(`${path}: business facts or social links are inconsistent`);
     }

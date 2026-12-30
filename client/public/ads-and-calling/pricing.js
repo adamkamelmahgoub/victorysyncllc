@@ -26,7 +26,7 @@ export const usd = c => '$' + (c / 100).toLocaleString('en-US', { minimumFractio
 
 // Drops choices that can't go together, so the page and the server always price the same order.
 export function clean(o = {}) {
-  const pkg = PKG[o.pkg] ? o.pkg : 'scale';
+  const pkg = PKG[o.pkg] || o.pkg === 'none' ? o.pkg : 'scale'; // none: calling without marketing
   let ans = Object.keys(ANS).filter(k => (o.ans || []).includes(k));
   if (ans.includes('full')) ans = ['full'];
   if (pkg === 'domination') ans = ans.filter(k => k !== 'hours'); // it already has 80 hours of calling
@@ -36,20 +36,20 @@ export function clean(o = {}) {
 }
 
 export function quote(raw) {
-  const o = clean(raw), P = PKG[o.pkg];
+  const o = clean(raw), P = PKG[o.pkg] || { m: 0, s: 0 };
   const calls = [...o.ans.map(k => [k, ANS[k]]), ...(o.appt ? [[o.appt, APPT[o.appt]]] : [])];
   // 10% off one calling service with a package, 15% off two or more, or the bundle price where that is lower.
-  const off = calls.length > 1 ? 15 : calls.length ? 10 : 0;
+  const off = o.pkg === 'none' ? 0 : calls.length > 1 ? 15 : calls.length ? 10 : 0;
   const less = c => Math.round(c * (100 - off) / 100);
   const list = P.m + calls.reduce((t, [, c]) => t + c.m, 0);
   let best = P.m + calls.reduce((t, [, c]) => t + less(c.m), 0);
   for (const [pkg, k, price] of BUNDLE) if (o.pkg === pkg && calls.some(c => c[0] === k))
     best = Math.min(best, price + calls.filter(c => c[0] !== k).reduce((t, [, c]) => t + less(c.m), 0));
-  const monthly = [[P.name, P.m], ...calls.map(([, c]) => [c.name, c.m])];
+  const monthly = [...(P.name ? [[P.name, P.m]] : []), ...calls.map(([, c]) => [c.name, c.m])];
   if (list > best) monthly.push(['Package saving', best - list]);
   if (o.dialer) monthly.push([DIALER.name, DIALER.m]);
   // Signing within 7 days of an audit halves the package setup only. Every add-on keeps its full setup fee.
-  const setup = [[`${P.name} setup`, o.audit ? Math.round(P.s / 2) : P.s], ...calls.map(([, c]) => [`${c.name} setup`, c.s])];
+  const setup = [...(P.name ? [[`${P.name} setup`, o.audit ? Math.round(P.s / 2) : P.s]] : []), ...calls.map(([, c]) => [`${c.name} setup`, c.s])];
   if (o.revive) {
     let p = REVIVE[o.revive].p;
     if (o.revive === 'quick' && o.pkg === 'starter') p = 99500;
@@ -57,6 +57,6 @@ export function quote(raw) {
     setup.push([`${REVIVE[o.revive].name}, one time`, p]);
   }
   const sum = l => l.reduce((t, [, c]) => t + c, 0);
-  return { order: o, monthly, setup, perMonth: sum(monthly), today: sum(setup), ads: o.pkg !== 'starter',
+  return { order: o, monthly, setup, perMonth: sum(monthly), today: sum(setup), ads: o.pkg === 'scale' || o.pkg === 'domination',
     fast: o.pkg === 'domination' || o.ans.includes('hours') || o.ans.includes('full') };
 }

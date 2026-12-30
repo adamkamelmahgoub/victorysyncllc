@@ -16,7 +16,14 @@ Home services, including plumbing and HVAC, real estate, legal, and SaaS busines
 
 ## Pricing
 
-Service starts from $10 per agent hour. Final pricing depends on campaign scope.
+- Starter: $1,595 a month
+- Scale: $2,995 a month
+- Scale with calling: $4,495 a month
+- Domination: $4,995 a month
+- Overflow and After-Hours: $995 a month plus $995 setup
+- Business Hours: $1,895 a month plus $2,000 setup
+- 24/7 Coverage: $6,499 a month plus $4,000 setup
+- Appointment setting: $1,290 a month plus $197 setup
 
 ## Launch time
 

@@ -24,7 +24,7 @@ export interface SiteFacts {
     publishPricing: boolean;
   } | null;
   documentedSavingsClaim: string | null;
-  starterRateUsd: number;
+  callingFromUsd: number;
   straightforwardLaunchTimeframe: string;
 }
 
@@ -52,7 +52,7 @@ export const siteFacts: SiteFacts = {
     publishPricing: false,
   },
   documentedSavingsClaim: null,
-  starterRateUsd: 10,
+  callingFromUsd: 995,
   straightforwardLaunchTimeframe: '24 to 48 hours',
 };
 
@@ -71,7 +71,7 @@ export const nullFactEffects: Record<NullableSiteFact, readonly string[]> = {
 };
 
 export const siteOrigin = 'https://www.victorysync.com';
-export const starterPriceLabel = `From $${siteFacts.starterRateUsd}/hr`;
+export const startingPriceLabel = `From $${siteFacts.callingFromUsd} a month`;
 export const phoneHref = `tel:${siteFacts.phoneUS.replace(/[^+\d]/g, '')}`;
 export const whatsappHref = `https://wa.me/${siteFacts.whatsapp.replace(/\D/g, '')}`;
 

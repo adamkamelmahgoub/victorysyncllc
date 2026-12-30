@@ -3,6 +3,8 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { publicRoutes } from './route-manifest.mjs';
 import { siteFacts } from '../client/src/config/siteFacts.ts';
+import { usd } from '../client/public/ads-and-calling/pricing.js';
+import { COLS, CALLS } from '../client/public/ads-and-calling/plans.js';
 
 const root = resolve(import.meta.dirname, '..');
 const publicDir = resolve(root, 'client', 'public');
@@ -39,7 +41,7 @@ writeFileSync(resolve(publicDir, 'sitemap.xml'), sitemap);
 
 const pageLines = publicRoutes.map(({ path, label, summary }) => `- [${label}](${origin}${path}): ${summary}`).join('\n');
 const pricingLines = [
-  `Service starts from $${siteFacts.starterRateUsd} per agent hour. Final pricing depends on campaign scope.`,
+  [...COLS.map((c) => `- ${c.name}: ${usd(c.m)} a month`), ...CALLS.map((c) => `- ${c.name}: ${usd(c.m)} a month plus ${usd(c.s)} setup`)].join('\n'),
   siteFacts.pilotDescription ? `Paid pilot: ${siteFacts.pilotDescription}.` : null,
 ].filter(Boolean).join('\n\n');
 const serviceLines = [

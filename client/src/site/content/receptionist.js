@@ -6,7 +6,7 @@ import {VSEO} from './seo.js';
 const K='outsourced-receptionist';
 VS.titles[K]='Outsourced receptionist';
 VS.B[K]={kicker:'Outsourced receptionist services',h1:['Your front desk,','answered by','a real person.'],
-intro:'A trained receptionist answers in your business name, books appointments, passes urgent calls to you and sends a summary of every call. From {{RATE}} per agent hour.',
+intro:'A trained receptionist answers in your business name, books appointments, passes urgent calls to you and sends a summary of every call. From {{FROM}}.',
 chips:['Managed in Millstone, NJ','One named team owner','You approve every script'],
 mock:['Incoming call, Tue 11:20 AM','Ringing','Paul S.','“Is Karen in? It’s about my tax notice.”','0:00','Put through to Karen, with a note'],
 leakTitle:'The front desk is a full-time job nobody has time for.',
@@ -17,9 +17,9 @@ summary:[['Caller','Paul Simmons, existing client'],['Reason','IRS letter, reply
 callNote:'Every call is recorded and summarized. You can listen back to any of them.',
 fit:1,sysTitle:'Your receptionist follows your rules.',sysCols:['When the caller','We do this'],
 sys:[['Is a new customer','Ask your questions, book the visit'],['Asks for someone by name','Check they are free, then transfer or take a message'],['Has an urgent problem','Call the person you chose'],['Wants to move an appointment','Change it on your calendar'],['Is selling something','Take a message, no transfer']],
-calcTitle:'What would it cost you?',calcSub:'Set the hours you need and what you would pay someone in-house.',
-calc:[['Reception hours per week',5,40,5,20,''],['In-house hourly wage',12,35,1,18,'$'],['Payroll taxes and benefits (%)',0,40,1,8,'%']],kind:'desk',btn:'Get a quote for my hours',
-out:['VictorySync, starting from','/ month','in-house, a month','in-house, a year','Uses our starting rate of {{RATE}} per agent hour. Your quote depends on the work and hours you need. The starting wage is the U.S. median for receptionists, $18.27 in May 2025, rounded. The two are not identical: someone in-house can also greet visitors and do office work.'],
+calcTitle:'What would it cost you?',calcSub:'Our Business Hours package has one monthly price. Set what you would pay someone in-house.',
+calc:[['In-house hours per week',5,50,5,40,''],['In-house hourly wage',12,35,1,18,'$'],['Payroll taxes and benefits (%)',0,40,1,8,'%']],kind:'desk',btn:'Get a quote for my hours',
+out:['VictorySync, Business Hours','/ month','in-house, a month','in-house, a year','Our price is {{ANSWER}} plus a $2,000 setup fee, for weekdays 8 AM to 6 PM and up to 300 calls a month. The starting wage is the U.S. median for receptionists, $18.27 in May 2025, rounded. The two are not identical: someone in-house can also greet visitors and do office work.'],
 whyTitle:'A team you can actually see.',why:VS.B['answering-service-for-plumbers'].why,
 faq:[['Will callers know the receptionist is outsourced?','They hear your business name and a greeting you approve. Our agents work in Cairo and are hired for clear English, and you can listen to any call to judge for yourself.'],
 ['What can an outsourced receptionist not do?','Anything that needs someone in the building, such as greeting visitors, signing for deliveries or filing paper. If that is most of the job, hire in-house and use us for overflow.'],
@@ -29,6 +29,6 @@ faq:[['Will callers know the receptionist is outsourced?','They hear your busine
 ['How long is the contract?','We start with a small pilot. After that, our standard terms let you leave with 14 days’ notice.']],
 rel:['in-house-receptionist-vs-outsourced','ai-receptionist-vs-answering-service','inbound-support','call-center-services'],
 cta:['Hear how we would answer your phone.','A free consultation. Tell us who calls and what they need, and we will show you the greeting, the rules and the price.']};
-VSEO[K]=['Outsourced Receptionist Services | VictorySync','Outsourced receptionist services from {{RATE}} per agent hour. A real person answers in your name, books appointments, transfers calls and sends a summary.'];
+VSEO[K]=['Outsourced Receptionist Services | VictorySync','Outsourced receptionist services from {{FROM}}. A real person answers in your name, books appointments, transfers calls and sends a summary.'];
 VS.C['in-house-receptionist-vs-outsourced'].rel.unshift(K);
 VS.C['ai-receptionist-vs-answering-service'].rel.unshift(K);

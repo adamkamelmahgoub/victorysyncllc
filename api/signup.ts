@@ -54,7 +54,7 @@ export async function POST(request: Request): Promise<Response> {
   const q = quote({ pkg: text(o.pkg, 20), ans: Array.isArray(o.ans) ? o.ans.map((x: unknown) => text(x, 20)) : [], appt: text(o.appt, 20), revive: text(o.revive, 20), dialer: o.dialer === true, audit: half });
   const initials: string[] = Array.isArray(input.initials) ? input.initials.map((x: unknown) => text(x, 4)) : [];
   const signature = text(input.signature, 120);
-  const complete = who.company && who.state && who.type && who.area && who.name && who.title && /^\S+@\S+\.\S+$/.test(who.email) && who.phone.replace(/\D/g, '').length >= 10
+  const complete = q.today > 0 && who.company && who.state && who.type && who.area && who.name && who.title && /^\S+@\S+\.\S+$/.test(who.email) && who.phone.replace(/\D/g, '').length >= 10
     && (!q.ads || who.budget > 0) && !(q.order.pkg === 'scale' && who.budget > 5000);
   const signed = input.agree === true && same(signature, who.name) && initials.length === INITIALS.length && initials.every((x) => x.length >= 2);
   if (!complete || !signed || text(input.version, 40) !== VERSION) return reply(400, { ok: false, reason: 'invalid' });
