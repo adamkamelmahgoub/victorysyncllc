@@ -24,7 +24,7 @@ function scheduleB(o) {
 }
 
 /** Our row under the signatures. It gets a date only once Stripe says the first payment went through. */
-export const ourSignature = paid => `<tr data-ours><td>Victory Sync LLC</td><td>${paid ? `<b>Ahmed Mahgoub</b><br>Founder and CEO<br>${day(paid)}` : 'Ahmed Mahgoub, Founder and CEO<br>Added automatically once your payment goes through.'}</td></tr>`;
+export const ourSignature = paid => `<tr data-ours><td>Victory Sync LLC</td><td>${paid ? `<b>Ahmed Mahgoub</b><br>Founder and CEO<br>${day(paid)}` : 'Ahmed Mahgoub, Founder and CEO<br>Signed when your payment is completed.'}</td></tr>`;
 
 /** order: what they picked. who: the business and signer. sig: initials and signature, once given. */
 export function contractHTML(order, who = {}, sig = {}, at = new Date()) {

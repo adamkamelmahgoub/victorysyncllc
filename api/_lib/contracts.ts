@@ -1,25 +1,52 @@
-/** The private folder for signed contracts in the VictorySync Supabase project, and the email that carries them. */
+/** The private folder for signed contracts in the VictorySync Supabase project, and the branded email that carries them. */
+import { contractPDF } from './pdf.js';
 const STORE = 'https://edsyhtlaqwiicxlzorca.supabase.co/storage/v1/object';
-const TEAM = 'info@victorysync.com';
+export const TEAM = 'info@victorysync.com';
 const auth = () => { const key = process.env.SUPABASE_SECRET_KEY || ''; return { apikey: key, Authorization: `Bearer ${key}` }; };
 
-/** Saves a contract and never replaces one. False means that a file with this name is already there. */
-export async function saveContract(file: string, html: string): Promise<boolean> {
-  const r = await fetch(`${STORE}/signed-contracts/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'text/html; charset=utf-8', 'x-upsert': 'false' }, body: html, signal: AbortSignal.timeout(9000) });
+/** Saves a file and never replaces one. False means that a file with this name is already there. */
+async function put(file: string, type: string, body: string | Buffer): Promise<boolean> {
+  const r = await fetch(`${STORE}/signed-contracts/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': type, 'x-upsert': 'false' }, body: body as BodyInit, signal: AbortSignal.timeout(9000) });
   if (r.ok) return true;
   const why = await r.text();
   if (r.status === 409 || /duplicate|already exists/i.test(why)) return false;
   throw new Error(`storage ${r.status}`);
+}
+/** Saves the contract as the PDF the client gets, and as the text it was made from, which the final copy is built on. */
+export async function saveContract(file: string, html: string, pdf: Buffer): Promise<boolean> {
+  const fresh = await put(file, 'text/html; charset=utf-8', html);
+  await put(file.replace(/\.html$/, '.pdf'), 'application/pdf', pdf);
+  return fresh;
 }
 export async function readContract(file: string): Promise<string> {
   const r = await fetch(`${STORE}/authenticated/signed-contracts/${file}`, { headers: auth(), signal: AbortSignal.timeout(9000) });
   if (!r.ok) throw new Error(`storage ${r.status}`);
   return r.text();
 }
+export { contractPDF };
+
+const FONT = "'Mona Sans',-apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif";
+/** The website's look, built from tables and inline styles because mail apps drop everything else. Every value must already be escaped. */
+export function brandedEmail(o: { title: string; preview: string; body: string[]; rows?: [string, string][] }): string {
+  const p = (t: string) => `<p style="margin:0 0 16px;font:400 16px/1.55 ${FONT};color:#0A0F1E">${t}</p>`;
+  const rows = (o.rows || []).map(([a, b]) => `<tr><td style="padding:13px 0;border-top:1px solid #D5D8E3;font:400 15px/1.4 ${FONT};color:#565D74">${a}</td><td align="right" style="padding:13px 0;border-top:1px solid #D5D8E3;font:600 15px/1.4 ${FONT};color:#0A0F1E">${b}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${o.title}</title></head>
+<body style="margin:0;padding:0;background:#E4E6EE"><div style="display:none;max-height:0;overflow:hidden">${o.preview}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#E4E6EE"><tr><td align="center" style="padding:32px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:600px;border-radius:24px;overflow:hidden;background:#FFFFFF">
+<tr><td style="padding:24px 32px"><a href="https://www.victorysync.com/" style="text-decoration:none;color:#0A0F1E"><img src="https://www.victorysync.com/vs-logo-email.png" width="40" height="30" alt="" style="vertical-align:middle;border:0"><span style="font:600 20px/30px ${FONT};letter-spacing:-.03em;color:#0A0F1E;vertical-align:middle;padding-left:10px">VictorySync</span></a></td></tr>
+<tr><td bgcolor="#0A0F1E" style="padding:40px 32px;background:#0A0F1E;border-bottom:4px solid #6A48F2"><h1 style="margin:0;font:600 32px/1.12 ${FONT};letter-spacing:-.04em;color:#FFFFFF">${o.title}</h1></td></tr>
+<tr><td style="padding:32px 32px 16px">${o.body.map(p).join('')}${rows ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;border-bottom:1px solid #D5D8E3">${rows}</table>` : ''}${p('Questions? Reply to this email or call us at <a href="tel:+17323286846" style="color:#5230D6">(732) 328-6846</a>.')}</td></tr>
+<tr><td bgcolor="#F5F6F9" style="padding:22px 32px;background:#F5F6F9;font:400 13px/1.5 ${FONT};color:#565D74">Victory Sync LLC, 11 Brookside Road, Millstone Township, NJ 08510<br><a href="https://www.victorysync.com/" style="color:#5230D6">victorysync.com</a></td></tr>
+</table></td></tr></table></body></html>`;
+}
+
 /** Goes to the client, with a hidden copy to the team. The same `once` within a day sends one email, not two. */
-export async function mailContract(to: string, subject: string, html: string, contract: string, once: string): Promise<void> {
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': once }, signal: AbortSignal.timeout(9000), body: JSON.stringify({
-    from: `Victory Sync <${TEAM}>`, to: [to], bcc: [TEAM], reply_to: TEAM, subject, html,
-    attachments: [{ filename: 'Victory Sync agreement.html', content: Buffer.from(contract).toString('base64') }] }) });
+export async function mailContract(to: string, subject: string, html: string, pdf: Buffer, name: string, once: string): Promise<void> {
+  await mail({ to: [to], bcc: [TEAM], subject, html, attachments: [{ filename: name, content: pdf.toString('base64') }] }, once);
+}
+export async function mail(message: Record<string, unknown>, once: string): Promise<void> {
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': once }, signal: AbortSignal.timeout(9000),
+    body: JSON.stringify({ from: `Victory Sync <${TEAM}>`, reply_to: TEAM, ...message }) });
   if (!r.ok) throw new Error(`email ${r.status}`);
 }
