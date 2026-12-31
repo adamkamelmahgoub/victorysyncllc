@@ -117,7 +117,7 @@ export async function keyState(): Promise<string> {
   const shape = key !== key.trim() ? 'has a space or line break around it' : /["'\s]/.test(key) ? 'has a quote or space in it' : !key.startsWith('sk-ant-') ? 'does not look like a Claude API key' : 'looks right';
   try { await new Anthropic({ maxRetries: 1, timeout: 10_000 }).models.retrieve('claude-opus-5-6'); return 'works'; }
   catch (e) {
-    const x = e as { status?: number; name?: string; error?: { error?: { type?: string } } };
-    return `there, ${shape}, but the check failed: ${x.status || x.constructor?.name || 'no answer'} ${String(x.error?.error?.type || '').replace(/[^a-z_]/g, '')}`.trim();
+    const x = e as { status?: number; name?: string; error?: { error?: { type?: string; message?: string } } };
+    return `there, ${shape}, but the check failed: ${x.status || x.constructor?.name || 'no answer'} ${String(x.error?.error?.message || x.error?.error?.type || '').replace(/sk-ant\S*/g, '').slice(0, 220)}`.trim();
   }
 }
