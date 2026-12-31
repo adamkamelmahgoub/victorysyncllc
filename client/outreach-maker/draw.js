@@ -10,6 +10,21 @@ const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t
 const font = (size, weight = 500) => `${weight} ${size}px "Mona Sans", Arial, sans-serif`;
 
 function wrap(x, text, max) { const out = []; let cur = ''; for (const w of text.split(' ')) { const n = cur ? `${cur} ${w}` : w; if (x.measureText(n).width <= max || !cur) cur = n; else { out.push(cur); cur = w; } } if (cur) out.push(cur); return out; }
+// Frames around words: two that would touch become one, and a frame stays off the words next to it.
+export function frames(p, lines) {
+  const z = SW / p.w, edge = 14 / z, near = (a, b, d) => a[0] - d < b[2] && a[2] + d > b[0] && a[1] - d < b[3] && a[3] + d > b[1];
+  const all = [];
+  for (const n of lines) { let r = [...p.lines[n - 1].r]; for (let i = all.length; i--;) if (near(all[i], r, 2 * edge + 16)) { const b = all.splice(i, 1)[0]; r = [Math.min(r[0], b[0]), Math.min(r[1], b[1]), Math.max(r[2], b[2]), Math.max(r[3], b[3])]; } all.push(r); }
+  return all.map((r) => {
+    const room = [99, 99, 99, 99];
+    for (const { r: q } of p.lines) {
+      const beside = q[1] < r[3] - 4 && q[3] > r[1] + 4, over = q[0] < r[2] && q[2] > r[0];
+      if (over && q[3] <= r[1] + 12) room[1] = Math.min(room[1], r[1] - q[3]); if (over && q[1] >= r[3] - 12) room[3] = Math.min(room[3], q[1] - r[3]);
+      if (beside && q[2] <= r[0] + 6) room[0] = Math.min(room[0], r[0] - q[2]); if (beside && q[0] >= r[2] - 6) room[2] = Math.min(room[2], q[0] - r[2]);
+    }
+    return r.map((v, k) => v + (k < 2 ? -1 : 1) * Math.max(k % 2 ? -Math.min(14, (r[3] - r[1]) * 0.12) : -4, Math.min(8, room[k] - edge)));
+  });
+}
 // The same number of lines, evened out.
 function even(x, text, max) { const n = wrap(x, text, max).length; let lo = max * 0.4, hi = max; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2, l = wrap(x, text, m); if (l.length <= n && Math.max(...l.map((t) => x.measureText(t).width)) <= max) hi = m; else lo = m; } return wrap(x, text, hi); }
 
@@ -43,7 +58,7 @@ export async function make({ scenes, pages, voice, onStep, stopped }) {
   const nav = sheet(W, 150, (c) => { type(c, 33, C.ink, 600, -0.035); const h = 40, w = logo ? h * logo.width / logo.height : 0, t = c.measureText('VictorySync').width, all = w + 14 + t + 64, l = (W - all) / 2; shade(c); c.shadowBlur = 36; c.shadowOffsetY = 14; box(c, l, 30, all, 76, 38, '#fff'); c.shadowColor = 'transparent'; if (logo) c.drawImage(logo, l + 32, 48, w, h); c.textBaseline = 'middle'; type(c, 33, C.ink, 600, -0.035); c.fillText('VictorySync', l + 32 + w + 14, 70); });
 
   const seconds = voice.audio.length / RATE, LEAD = 0.25, TAIL = 1.1, from = voice.starts.map((t, i) => (i ? Math.round((t + LEAD - 0.1) * FPS) : 0)), total = Math.round((seconds + LEAD + TAIL) * FPS);
-  const S = scenes.map((s, i) => { const p = s.kind === 'picture' ? pages[s.picture - 1] : null, marks = p ? s.lines.map((n) => p.lines[n - 1].r.map((v, k) => v + (k < 2 ? -8 : 8))) : [], n = Math.max(12, (from[i + 1] ?? total) - from[i]);
+  const S = scenes.map((s, i) => { const p = s.kind === 'picture' ? pages[s.picture - 1] : null, marks = p ? frames(p, s.lines) : [], n = Math.max(12, (from[i + 1] ?? total) - from[i]);
     return { ...s, p, marks, cam: p && camera(p, marks), n, at: Math.min(1.1, n / FPS * 0.25), site: p && !p.ad ? new URL(p.url).hostname.replace(/^www\./, '') : 'Their ad', last: i === scenes.length - 1 }; });
   S.forEach((s, i) => { const b = S[i - 1]; s.stay = !!s.p && b?.p === s.p; if (!s.stay) return; const view = SH / (SW / s.p.w); if (!s.marks.length) s.cam = [b.cam[1], b.cam[1]]; else if (Math.abs(b.cam[1] - s.cam[1]) < view * 1.1) s.cam[0] = b.cam[1]; else s.stay = false; });
 
