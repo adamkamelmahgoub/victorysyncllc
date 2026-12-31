@@ -4,6 +4,7 @@ const film = () => import('./draw.js');
 const API = '/api/outreach-video', jobs = new Map(), line = [];
 const STEPS = [['pictures', 'Open their website and ad'], ['writing', 'Claude plans the scenes'], ['voice', 'Load the voice'], ['saying', 'Record the voiceover'], ['drawing', 'Draw the video'], ['saving', 'Save it to the board']];
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const solo = document.getElementById('solo');
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 let busy = null, onDone = () => {}, onOut = () => {}, name = (id) => id, worker, asks = new Map(), count = 0, money = null;
 
@@ -78,7 +79,7 @@ function inside(company, has) {
 }
 function paint(company) {
   document.querySelectorAll('[data-makebox]').forEach((el) => { if (el.dataset.makebox === company) el.innerHTML = inside(company, el.dataset.has === '1'); });
-  let d = document.getElementById('mkdock'); const j = jobs.get(company);
+  if (solo) return; let d = document.getElementById('mkdock'); const j = jobs.get(company);
   const shown = [...document.querySelectorAll('[data-makebox]')].some((el) => el.dataset.makebox === company);
   if (!d) { d = document.createElement('button'); d.id = 'mkdock'; d.className = 'mk-dock'; document.body.append(d); }
   d.hidden = shown || j?.state !== 'on'; d.dataset.co = company; const s = STEPS.find((q) => q[0] === j?.step);
@@ -94,7 +95,6 @@ addEventListener('beforeunload', (e) => { if (busy && jobs.get(busy)?.state === 
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-make],[data-make-stop]'); if (!b) return; e.preventDefault(); if (b.dataset.make) start(b.dataset.make); else stop(b.dataset.makeStop); });
 
 // A scheduled task opens /outreach?make#<pass>. The pass belongs to one video. The page draws and saves it, and shows its progress in words.
-const solo = document.getElementById('solo');
 if (solo) {
   const pass = location.hash.slice(1); addEventListener('hashchange', () => location.reload());
   if (!/^[0-9a-f]{64}$/.test(pass)) solo.textContent = 'This address has no pass in it.';

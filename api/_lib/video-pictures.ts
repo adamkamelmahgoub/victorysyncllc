@@ -5,13 +5,13 @@ import type { About, Line, Page } from './video-scenes.js';
 
 const clean = (u: string) => u.replace(/[).,;]+$/, '');
 /** Only the company's own website and the public ad page, never an address from anywhere else. */
-export function addresses(a: About): { url: string; ad?: boolean }[] {
+export function addresses(a: About): { url: string; ad?: boolean; home?: boolean }[] {
   const site = (a.w || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
   const all = `${a.show || ''} ${Object.values(a.links || {}).join(' ')}`.match(/https?:\/\/[^\s"'<>]+/g)?.map(clean).filter((u) => URL.canParse(u)) || [];
   const own = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(site) ? all.filter((u) => { const h = new URL(u); return h.protocol === 'https:' && !h.port && (h.hostname === site || h.hostname.endsWith(`.${site}`)); }) : [];
   const ad = all.find((u) => { const h = new URL(u); return h.hostname === 'www.facebook.com' && h.pathname.startsWith('/ads/library') && /^\d+$/.test(h.searchParams.get('id') || ''); });
-  if (!own.length && site.includes('.')) own.push(`https://${site}/`);
-  return [...(ad ? [{ url: ad, ad: true }] : []), ...[...new Set(own)].slice(0, 3).map((url) => ({ url }))];
+  const start = [...new Set(own)].slice(0, 3).map((url) => ({ url }));
+  return [...(ad ? [{ url: ad, ad: true }] : []), ...(start.length || !site.includes('.') ? start : [{ url: `https://${site}/`, home: true }])];
 }
 
 async function open(): Promise<Browser> {
@@ -40,7 +40,22 @@ const lines = (left: number, top: number, w: number, h: number, scale: number): 
 };
 const BLOCKED = /just a moment|verify you are human|access denied|checking your browser|attention required|you.?ve been blocked/i;
 
-async function site(tab: Tab, url: string): Promise<Omit<Page, 'file'> & { jpg: Uint8Array } | null> {
+type Shot = Omit<Page, 'file'> & { jpg: Uint8Array };
+/** From the front page, up to two of its own pages that the script is most likely about. */
+async function further(tab: Tab, say: string): Promise<string[]> {
+  const all = await tab.evaluate(() => Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href]')).map((x) => ({ t: (x.innerText || '').trim().slice(0, 60), u: x.href.split('#')[0] })));
+  const here = new URL(tab.url()), words = say.toLowerCase(), scores = new Map<string, number>();
+  for (const { t, u } of all) {
+    if (!URL.canParse(u)) continue;
+    const at = new URL(u), text = `${t} ${at.pathname}`.toLowerCase();
+    if (at.hostname !== here.hostname || at.pathname === here.pathname || at.pathname.length < 2 || /\.(pdf|jpe?g|png)$/.test(at.pathname)) continue;
+    let n = 0;
+    for (const [topic, link] of [[/estimate|quote/, /estimate|quote/], [/promotion|special|offer|coupon|discount/, /promotion|special|offer|coupon|discount/], [/financ|apr|percent/, /financ/], [/emergency/, /emergency/], [/schedul|book/, /schedul|book/], [/form|contact|call(ed)? back|callback/, /contact/]] as const) if (link.test(text)) n += topic.test(words) ? 3 : 0;
+    if (n) scores.set(at.origin + at.pathname, Math.max(n, scores.get(at.origin + at.pathname) || 0));
+  }
+  return [...scores].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([u]) => u);
+}
+async function site(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 412, height: 560, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   if (!r || r.status() >= 400) return null;
@@ -53,7 +68,7 @@ async function site(tab: Tab, url: string): Promise<Omit<Page, 'file'> & { jpg: 
   const jpg = await tab.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 412, height: h }, captureBeyondViewport: true });
   return { url, w: 824, h: h * 2, lines: list, jpg };
 }
-async function advert(tab: Tab, url: string): Promise<Omit<Page, 'file'> & { jpg: Uint8Array } | null> {
+async function advert(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 1100, height: 1300, deviceScaleFactor: 2 });
   await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
   await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 9000 });
@@ -75,10 +90,14 @@ async function advert(tab: Tab, url: string): Promise<Omit<Page, 'file'> & { jpg
 export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<Page[]> {
   const browser = await open();
   try {
-    const got = await Promise.all(addresses(a).map(async (t) => {
+    const one = async (t: { url: string; ad?: boolean; home?: boolean }): Promise<Shot[]> => {
       const tab = await browser.newPage();
-      try { return await (t.ad ? advert(tab, t.url) : site(tab, t.url)); } catch (e) { console.error('Video picture', t.ad ? 'ad' : 'site', e instanceof Error ? e.name : ''); return null; } finally { await tab.close().catch(() => {}); }
-    }));
-    return await Promise.all(got.filter((p) => p !== null).map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
+      try {
+        const shot = await (t.ad ? advert(tab, t.url) : site(tab, t.url)), next = shot && t.home ? await further(tab, a.say) : [];
+        return [...(shot ? [shot] : []), ...(await Promise.all(next.map((url) => one({ url })))).flat()];
+      } catch (e) { console.error('Video picture', t.ad ? 'ad' : 'site', e instanceof Error ? e.name : ''); return []; } finally { await tab.close().catch(() => {}); }
+    };
+    const got = (await Promise.all(addresses(a).map(one))).flat();
+    return await Promise.all(got.map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
   } finally { await browser.close().catch(() => {}); }
 }
