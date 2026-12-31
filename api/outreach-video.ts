@@ -1,7 +1,7 @@
 /** Makes an owner video on the board, one short step at a time, so the page can show real progress. The browser draws and records it for free. */
 import { randomBytes } from 'node:crypto';
 import { auth, BUCKET, call, sameSite, session, sha, signed, SITE, uploadTo } from './_lib/board.js';
-import { check, write, type About, type Page, type Scene } from './_lib/video-scenes.js';
+import { check, keyState, write, type About, type Page, type Scene } from './_lib/video-scenes.js';
 
 type Job = { ok: boolean; said?: string; id: string; company: string; status: string; route: string; pages: Page[] | null; scenes: Scene[] | null; step: string; cost: number; file: string | null; spent: number; cap: number; about?: About };
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -47,6 +47,7 @@ export async function POST(request: Request): Promise<Response> {
       if (j.status === 'drawing') { const wrong = check(j.scenes, j.about, j.pages || []); if (wrong) { const f = await ask('save', { status: 'waiting', said: `The scenes didn’t pass the check: ${wrong}` }); return f ? show(f) : gone(); } }
       return show(j);
     }
+    if (op === 'key') return json({ ok: true, key: await keyState() });
     if (op === 'pictures') {
       if (j.pages) return show(j);
       const key = randomBytes(6).toString('hex');

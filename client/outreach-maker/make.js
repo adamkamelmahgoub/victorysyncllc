@@ -37,6 +37,7 @@ async function run(company, pass) {
     if (r.status === 'pictures') { r = await ask('pictures', r.id, {}, pass); quit(); }
     set(j, { pictures: r.pictures, step: 'writing' });
     if (r.status === 'writing' && !pass) { r = await ask('write', r.id); quit(); }
+    if (pass && r.status === 'waiting') j.key = (await ask('key', r.id, {}, pass).catch(() => null))?.key;
     while (r.status === 'waiting') { set(j, { state: 'wait', said: r.said || r.step || 'Claude on your account takes this one at its next run.' }); await nap(pass ? 5000 : 15000); quit(); r = await ask('get', r.id, {}, pass); }
     if (r.status === 'done') { set(j, { state: 'done' }); return finish(j, null, pass); }
     if (r.status !== 'drawing') throw new Error(r.said || 'This one was stopped. Press Try again.');
@@ -101,5 +102,5 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-ma
 if (solo) {
   const pass = location.hash.slice(1); addEventListener('hashchange', () => location.reload());
   if (!/^[0-9a-f]{64}$/.test(pass)) solo.textContent = 'This address has no pass in it.';
-  else { const tell = setInterval(() => { const j = jobs.get('pass'); if (!j) return; solo.textContent = j.state === 'done' ? 'Video added to the board.' : j.state === 'bad' ? j.said : j.state === 'wait' ? `Waiting for the scenes. Pictures: ${j.pictures ?? 0}.${/check/.test(j.said) ? ` ${j.said}` : ''}` : `${STEPS.find((s) => s[0] === j.step)?.[1]}${j.part ? ` ${Math.round(j.part * 100)}%` : ''}`; if (['done', 'bad'].includes(j.state)) clearInterval(tell); }, 400); run('pass', pass); }
+  else { const tell = setInterval(() => { const j = jobs.get('pass'); if (!j) return; solo.textContent = j.state === 'done' ? 'Video added to the board.' : j.state === 'bad' ? j.said : j.state === 'wait' ? `Waiting for the scenes. Pictures: ${j.pictures ?? 0}.${j.key ? ` API key: ${j.key}.` : ''}${/check/.test(j.said) ? ` ${j.said}` : ''}` : `${STEPS.find((s) => s[0] === j.step)?.[1]}${j.part ? ` ${Math.round(j.part * 100)}%` : ''}`; if (['done', 'bad'].includes(j.state)) clearInterval(tell); }, 400); run('pass', pass); }
 }

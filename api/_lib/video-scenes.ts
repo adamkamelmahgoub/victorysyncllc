@@ -109,3 +109,10 @@ export async function write(a: About, pages: Page[]): Promise<Written> {
     return { scenes: null, cost, said: 'Claude’s answer couldn’t be read. Press Try again.' };
   }
 }
+
+/** Says whether the API key is there and accepted. It costs nothing and never shows the key. */
+export async function keyState(): Promise<string> {
+  if (!process.env.ANTHROPIC_API_KEY) return 'not there';
+  try { await new Anthropic({ maxRetries: 1, timeout: 10_000 }).models.retrieve('claude-opus-5-6'); return 'works'; }
+  catch (e) { const status = (e as { status?: number }).status; console.error('API key check', status || 'no answer'); return status === 401 ? 'there, but not accepted' : 'there, but the check got no clear answer'; }
+}
