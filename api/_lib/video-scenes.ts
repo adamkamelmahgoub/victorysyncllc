@@ -1,5 +1,6 @@
 /** Asks Claude to split a ready script into scenes, and checks what comes back before anything is drawn. */
 import Anthropic from '@anthropic-ai/sdk';
+import { call } from './board.js';
 
 export type Line = { t: string; r: [number, number, number, number] };
 export type Page = { url: string; ad?: boolean; file: string; w: number; h: number; lines: Line[] };
@@ -82,11 +83,17 @@ export function check(scenes: unknown, a: About, pages: Page[]): string | null {
   return words < 60 || words > 240 ? 'The voice has to say 60 to 240 words.' : null;
 }
 
+/** A key for the whole organization has to name its workspace. The ID is kept in the database, so it can change without a new deployment. */
+async function claude(timeout: number, maxRetries: number): Promise<Anthropic> {
+  const id = process.env.ANTHROPIC_WORKSPACE_ID || (await call<string | null>('outreach_setting', { p_id: 'claude_workspace' }).catch(() => null)) || '';
+  return new Anthropic({ maxRetries, timeout, ...(/^wrkspc_\w{8,60}$/.test(id) ? { defaultHeaders: { 'anthropic-workspace-id': id } } : {}) });
+}
+
 /** 'out' means this can't be paid by the API now, so Claude on the account takes it. */
 export type Written = { scenes: Scene[] | null; cost: number; out?: string; said?: string };
 export async function write(a: About, pages: Page[]): Promise<Written> {
   if (!process.env.ANTHROPIC_API_KEY) return { scenes: null, cost: 0, out: 'There’s no API key yet.' };
-  const client = new Anthropic({ maxRetries: 2, timeout: 100_000 });
+  const client = await claude(100_000, 2);
   let cost = 0;
   try {
     const m = await client.beta.messages.stream({ model: MODEL, max_tokens: 9000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', thinking: { type: 'adaptive' },
@@ -103,6 +110,7 @@ export async function write(a: About, pages: Page[]): Promise<Written> {
       console.error('Video scenes', e.status, e.type);
       if (e.status === 402 || e.type === 'billing_error' || /credit balance|spend(ing)? limit|usage limit/i.test(e.message)) return { scenes: null, cost, out: 'The API credits are used up.' };
       if (e.status === 401 || e.status === 403) return { scenes: null, cost, out: 'The API key wasn’t accepted.' };
+      if (/workspace/i.test(e.message)) return { scenes: null, cost, out: 'The API key needs its workspace ID.' };
       return { scenes: null, cost, said: 'Claude’s API is busy. Press Try again in a minute.' };
     }
     console.error('Video scenes', e instanceof Error ? e.name : '');
@@ -115,7 +123,7 @@ export async function keyState(): Promise<string> {
   const key = process.env.ANTHROPIC_API_KEY || '';
   if (!key) return 'not there';
   const shape = key !== key.trim() ? 'has a space or line break around it' : /["'\s]/.test(key) ? 'has a quote or space in it' : !key.startsWith('sk-ant-') ? 'does not look like a Claude API key' : 'looks right';
-  try { await new Anthropic({ maxRetries: 1, timeout: 10_000 }).models.retrieve('claude-opus-5-6'); return 'works'; }
+  try { await (await claude(10_000, 1)).models.retrieve('claude-opus-5-6'); return 'works'; }
   catch (e) {
     const x = e as { status?: number; name?: string; error?: { error?: { type?: string; message?: string } } };
     return `there, ${shape}, but the check failed: ${x.status || x.constructor?.name || 'no answer'} ${String(x.error?.error?.message || x.error?.error?.type || '').replace(/sk-ant\S*/g, '').slice(0, 220)}`.trim();
