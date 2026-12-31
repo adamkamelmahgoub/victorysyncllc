@@ -18,7 +18,7 @@ async function open(): Promise<Browser> {
   const own = process.env.OUTREACH_CHROME;
   if (own && existsSync(own)) return puppeteer.launch({ executablePath: own, headless: 'shell', args: ['--no-sandbox'] });
   const chromium = (await import('@sparticuz/chromium')).default;
-  return puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: chromium.args });
+  return puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: [...chromium.args.filter((x) => !/^--(single-process|no-zygote|in-process-gpu|disable-web-security)$/.test(x)), '--no-sandbox'], timeout: 25_000 });
 }
 
 // Runs inside the page: every visible line of text with its place, in picture pixels.
@@ -57,9 +57,9 @@ async function further(tab: Tab, say: string): Promise<string[]> {
 }
 async function site(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 412, height: 560, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
   if (!r || r.status() >= 400) return null;
-  await tab.waitForNetworkIdle({ idleTime: 600, timeout: 6000 }).catch(() => {});
+  await tab.waitForNetworkIdle({ idleTime: 600, timeout: 3500 }).catch(() => {});
   await tab.evaluate(async () => { for (let y = 0; y < 2600; y += 500) { scrollTo(0, y); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); });
   await tab.evaluate(() => { for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) if (getComputedStyle(el).position === 'fixed') { const b = el.getBoundingClientRect(); if (b.height > innerHeight * 0.28 || b.top > innerHeight * 0.4) el.style.setProperty('display', 'none', 'important'); } });
   await new Promise((d) => setTimeout(d, 500));
@@ -70,7 +70,7 @@ async function site(tab: Tab, url: string): Promise<Shot | null> {
 }
 async function advert(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 1100, height: 1300, deviceScaleFactor: 2 });
-  await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 20_000 });
+  await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
   await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 9000 });
   await new Promise((d) => setTimeout(d, 1200));
   const box = await tab.evaluate(() => {
@@ -90,14 +90,17 @@ async function advert(tab: Tab, url: string): Promise<Shot | null> {
 export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<Page[]> {
   const browser = await open();
   try {
-    const one = async (t: { url: string; ad?: boolean; home?: boolean }): Promise<Shot[]> => {
-      const tab = await browser.newPage();
+    // One page after another, inside a fixed time, because the server has little memory and the board is waiting.
+    const end = Date.now() + 70_000, shots: Shot[] = [], todo: { url: string; ad?: boolean; home?: boolean }[] = addresses(a);
+    while (todo.length && shots.length < 4 && Date.now() < end) {
+      const t = todo.shift() as { url: string; ad?: boolean; home?: boolean }, tab = await browser.newPage();
+      const late = new Promise<never>((_, no) => { setTimeout(() => no(new Error('too slow')), 27_000).unref(); });
       try {
-        const shot = await (t.ad ? advert(tab, t.url) : site(tab, t.url)), next = shot && t.home ? await further(tab, a.say) : [];
-        return [...(shot ? [shot] : []), ...(await Promise.all(next.map((url) => one({ url })))).flat()];
-      } catch (e) { console.error('Video picture', t.ad ? 'ad' : 'site', e instanceof Error ? e.name : ''); return []; } finally { await tab.close().catch(() => {}); }
-    };
-    const got = (await Promise.all(addresses(a).map(one))).flat();
-    return await Promise.all(got.map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
+        const shot = await Promise.race([t.ad ? advert(tab, t.url) : site(tab, t.url), late]);
+        if (shot) shots.push(shot);
+        if (shot && t.home) todo.push(...(await further(tab, a.say)).map((url) => ({ url })));
+      } catch (e) { console.error('Video picture', t.ad ? 'ad' : 'site', e instanceof Error ? e.message.slice(0, 120) : ''); } finally { await tab.close().catch(() => {}); }
+    }
+    return await Promise.all(shots.map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
   } finally { await browser.close().catch(() => {}); }
 }
