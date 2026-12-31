@@ -97,7 +97,7 @@ const mess = async (w: number, far: number): Promise<number> => {
     scrollTo(0, Math.max(0, (y0 + y1) / 2 - innerHeight / 2)); await new Promise((d) => requestAnimationFrame(d));
     const seen: Element[] = [];
     for (const e of document.elementsFromPoint((x0 + x1) / 2, (y0 + y1) / 2 - scrollY)) { seen.push(e); const c = getComputedStyle(e); if (/^(IMG|VIDEO|CANVAS)$/.test(e.tagName) || c.backgroundImage !== 'none' || !/rgba?\((\d+, ){3}0(\.[0-8]\d*)?\)|transparent/.test(c.backgroundColor)) break; }
-    if (seen.some((e) => a.el === e || a.el.contains(e) || e.contains(a.el)) && seen.some((e) => b.el === e || b.el.contains(e) || e.contains(b.el))) n++;
+    if (seen.some((e) => a.el.contains(e)) && seen.some((e) => b.el.contains(e))) n++;
   }
   scrollTo(0, 0); return n + Math.floor(cut / 3);
 };
