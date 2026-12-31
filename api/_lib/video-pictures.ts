@@ -70,10 +70,10 @@ export function points(say: string): string[] {
   if (/small print|expire|end(s|ed)? (that|the|this)|until/.test(t)) out.add('expire');
   return [...out];
 }
-/** Where a picture of a long page should start, so it shows what the script talks about. The top wins unless another part fits clearly better. */
+/** Where a picture of a long page should start, so it shows what the script talks about. A date or a number counts most, and the top wins unless another part fits clearly better. */
 export function start(all: Line[], say: string, height: number): number {
-  const want = points(say), score = (from: number) => { const t = all.filter((l) => l.r[1] >= from && l.r[3] <= from + height).map((l) => l.t.toLowerCase()).join(' '); return want.filter((x) => t.includes(x)).length; };
-  let best = 0, most = score(0) + 1;
+  const want = points(say), score = (from: number) => { const t = all.filter((l) => l.r[1] >= from && l.r[3] <= from + height).map((l) => l.t.toLowerCase()).join(' '); return want.reduce((n, x) => n + (t.includes(x) ? (/\d|expire/.test(x) ? 3 : 1) : 0), 0); };
+  let best = 0, most = score(0) + 3;
   for (const l of all) { const from = Math.max(0, l.r[1] - 40), n = score(from); if (n > most) { most = n; best = from; } }
   return best;
 }
