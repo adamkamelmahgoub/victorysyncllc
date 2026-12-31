@@ -110,9 +110,14 @@ export async function write(a: About, pages: Page[]): Promise<Written> {
   }
 }
 
-/** Says whether the API key is there and accepted. It costs nothing and never shows the key. */
+/** Says whether the API key is there and accepted. It costs nothing and never shows the key, only its shape and the kind of error. */
 export async function keyState(): Promise<string> {
-  if (!process.env.ANTHROPIC_API_KEY) return 'not there';
+  const key = process.env.ANTHROPIC_API_KEY || '';
+  if (!key) return 'not there';
+  const shape = key !== key.trim() ? 'has a space or line break around it' : /["'\s]/.test(key) ? 'has a quote or space in it' : !key.startsWith('sk-ant-') ? 'does not look like a Claude API key' : 'looks right';
   try { await new Anthropic({ maxRetries: 1, timeout: 10_000 }).models.retrieve('claude-opus-5-6'); return 'works'; }
-  catch (e) { const status = (e as { status?: number }).status; console.error('API key check', status || 'no answer'); return status === 401 ? 'there, but not accepted' : 'there, but the check got no clear answer'; }
+  catch (e) {
+    const x = e as { status?: number; name?: string; error?: { error?: { type?: string } } };
+    return `there, ${shape}, but the check failed: ${x.status || x.constructor?.name || 'no answer'} ${String(x.error?.error?.type || '').replace(/[^a-z_]/g, '')}`.trim();
+  }
 }
