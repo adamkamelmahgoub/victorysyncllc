@@ -104,19 +104,29 @@ async function advert(tab: Tab, url: string): Promise<Shot | null> {
 
 /** Pages that don't open are left out, so the video never shows a made-up picture. */
 export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<Page[]> {
-  const browser = await open();
-  try {
-    // One page after another, inside a fixed time, because the server has little memory and the board is waiting.
-    const end = Date.now() + 70_000, shots: Shot[] = [], todo: { url: string; ad?: boolean; home?: boolean }[] = addresses(a);
-    while (todo.length && shots.length < 4 && Date.now() < end) {
-      const t = todo.shift() as { url: string; ad?: boolean; home?: boolean }, tab = await browser.newPage();
-      const late = new Promise<never>((_, no) => { setTimeout(() => no(new Error('too slow')), 27_000).unref(); });
-      try {
-        const shot = await Promise.race([t.ad ? advert(tab, t.url) : site(tab, t.url), late]);
-        if (shot) shots.push(shot);
-        if (shot && t.home) todo.push(...(await further(tab, a.say)).map((url) => ({ url })));
-      } catch (e) { console.error('Video picture', t.ad ? 'ad' : 'site', e instanceof Error ? e.message.slice(0, 120) : ''); } finally { await tab.close().catch(() => {}); }
+  // One page after another, each in a fresh browser, inside a fixed time: the server has little memory, and one heavy page must not take the others down.
+  type Stop = { url: string; ad?: boolean; home?: boolean; again?: boolean };
+  const end = Date.now() + 72_000, shots: Shot[] = [], todo: Stop[] = addresses(a);
+  while (todo.length && shots.length < 4 && Date.now() < end) {
+    const t = todo.shift() as Stop, from = Date.now();
+    let browser: Browser | null = null, clock: NodeJS.Timeout | undefined;
+    try {
+      browser = await open();
+      const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 24_000); });
+      late.catch(() => {});
+      const tab = await browser.newPage(), cdp = await tab.createCDPSession();
+      await cdp.send('Network.enable'); await cdp.send('Network.setBlockedURLs', { urls: ['*.mp4*', '*.webm*', '*.m3u8*', '*.mov*'] });
+      const shot = await Promise.race([t.ad ? advert(tab, t.url) : site(tab, t.url), late]);
+      if (shot) shots.push(shot);
+      if (shot && t.home) todo.push(...(await Promise.race([further(tab, a.say), late])).map((url) => ({ url })));
+    } catch (e) {
+      console.error('Video picture', t.ad ? 'ad' : 'site', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
+      if (!t.again && Date.now() - from < 12_000) todo.push({ ...t, again: true });
+    } finally {
+      clearTimeout(clock);
+      if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((d) => setTimeout(d, 2000))]);
+      if (browser?.process()?.exitCode === null) browser.process()?.kill('SIGKILL');
     }
-    return await Promise.all(shots.map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
-  } finally { await browser.close().catch(() => {}); }
+  }
+  return Promise.all(shots.sort((x, y) => Number(Boolean(y.ad)) - Number(Boolean(x.ad))).map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
 }
