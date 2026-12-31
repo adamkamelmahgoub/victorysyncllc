@@ -1,6 +1,7 @@
 /** Takes pictures of the owner's own pages, with the place of every line of text. Facebook refuses this server, so an ad is shown by its own words instead. */
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import puppeteer, { type Browser, type Page as Tab } from 'puppeteer-core';
+import { SYMBOLS } from './page-symbols.js';
 import type { About, Line, Page } from './video-scenes.js';
 
 const clean = (u: string) => u.replace(/[).,;]+$/, '');
@@ -18,7 +19,10 @@ async function open(): Promise<Browser> {
   const own = process.env.OUTREACH_CHROME;
   if (own && existsSync(own)) return puppeteer.launch({ executablePath: own, headless: 'shell', args: ['--no-sandbox'] });
   const chromium = (await import('@sparticuz/chromium')).default;
-  return puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: chromium.args.filter((x) => x !== '--disable-web-security'), timeout: 25_000 });
+  const program = await chromium.executablePath(), font = '/tmp/fonts/page-symbols.ttf';
+  // Without this font a star or a tick on their page becomes an empty box in the picture.
+  try { if (!existsSync(font)) { mkdirSync('/tmp/fonts', { recursive: true }); writeFileSync(font, Buffer.from(SYMBOLS, 'base64')); } } catch { /* the pictures still work without it */ }
+  return puppeteer.launch({ executablePath: program, headless: 'shell', args: chromium.args.filter((x) => x !== '--disable-web-security'), timeout: 25_000 });
 }
 
 // Runs inside the page: every visible line of text with its place, in picture pixels.
