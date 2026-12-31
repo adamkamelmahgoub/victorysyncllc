@@ -14,12 +14,12 @@ export function addresses(a: About): { url: string; ad?: boolean; home?: boolean
   return [...(ad ? [{ url: ad, ad: true }] : []), ...(start.length || !site.includes('.') ? start : [{ url: `https://${site}/`, home: true }])];
 }
 
-/** The package's own settings first. If a page breaks with them, the second try gives each part of the browser its usual process. */
-async function open(other = false): Promise<Browser> {
+/** The package's own settings: with fewer of them the browser stops at once on Vercel. */
+async function open(): Promise<Browser> {
   const own = process.env.OUTREACH_CHROME;
   if (own && existsSync(own)) return puppeteer.launch({ executablePath: own, headless: 'shell', args: ['--no-sandbox'] });
   const chromium = (await import('@sparticuz/chromium')).default;
-  return puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: chromium.args.filter((x) => x !== '--disable-web-security' && !(other && /^--(single-process|no-zygote|in-process-gpu)$/.test(x))), timeout: 25_000 });
+  return puppeteer.launch({ executablePath: await chromium.executablePath(), headless: 'shell', args: chromium.args.filter((x) => x !== '--disable-web-security'), timeout: 25_000 });
 }
 
 // Runs inside the page: every visible line of text with its place, in picture pixels.
@@ -77,7 +77,7 @@ async function site(tab: Tab, url: string): Promise<Shot | null> {
 async function advert(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 1100, height: 1300, deviceScaleFactor: 2 });
   await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-  await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 9000 });
+  await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 13_000 });
   await new Promise((d) => setTimeout(d, 1200));
   // An address with one ad's number opens it in a window over the page. The same ad is on the page below, so that window goes.
   await tab.keyboard.press('Escape');
@@ -112,8 +112,8 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
     const t = todo.shift() as Stop, from = Date.now();
     let browser: Browser | null = null, at = 'start', clock: NodeJS.Timeout | undefined;
     try {
-      browser = await open(t.again);
-      const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 24_000); });
+      browser = await open();
+      const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 25_000); });
       late.catch(() => {});
       at = 'open';
       const tab = await browser.newPage(), cdp = await tab.createCDPSession();
@@ -124,7 +124,7 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
     } catch (e) {
       console.error('Video picture', t.ad ? 'ad' : 'site', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
       missed.push(`${t.ad ? 'ad' : 'site'} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 60) : ''}`);
-      if (!t.again && Date.now() - from < 12_000) todo.push({ ...t, again: true });
+      if (!t.again && Date.now() - from < 20_000) todo.splice(t.ad ? 1 : 0, 0, { ...t, again: true });
     } finally {
       clearTimeout(clock);
       if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((d) => setTimeout(d, 2000))]);
