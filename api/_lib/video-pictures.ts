@@ -77,22 +77,66 @@ export function start(all: Line[], say: string, height: number): number {
   for (const l of all) { const from = Math.max(0, l.r[1] - 40), n = score(from); if (n > most) { most = n; best = from; } }
   return best;
 }
+// Runs inside the page: how many pairs of words are painted over each other, or run off the side. A page that isn't laid out for this width shows many.
+const mess = async (w: number, far: number): Promise<number> => {
+  type Box = { el: Element; r: number[] }; const all: Box[] = []; let cut = 0;
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    if (all.length >= 160) break;
+    if (/^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(el.tagName) || !Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim().length > 2)) continue;
+    if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true } as CheckVisibilityOptions)) continue;
+    const at = document.createRange(); at.selectNodeContents(el); const b = at.getBoundingClientRect(), y = b.top + scrollY;
+    if (b.width < 12 || b.height < 8 || y > far || y < 0 || b.left > w - 8 || b.right < 8) continue;
+    if (b.right > w + 14 && getComputedStyle(el).position !== 'fixed') cut++;
+    all.push({ el, r: [b.left, y, b.right, b.bottom + scrollY] });
+  }
+  let n = 0;
+  for (let i = 0; i < all.length && n < 9; i++) for (let k = i + 1; k < all.length && n < 9; k++) {
+    const a = all[i], b = all[k]; if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+    const x0 = Math.max(a.r[0], b.r[0]), x1 = Math.min(a.r[2], b.r[2]), y0 = Math.max(a.r[1], b.r[1]), y1 = Math.min(a.r[3], b.r[3]); if (x1 - x0 < 10 || y1 - y0 < 6) continue;
+    // Only what is really seen counts: words behind a solid box are hidden, not mixed up.
+    scrollTo(0, Math.max(0, (y0 + y1) / 2 - innerHeight / 2)); await new Promise((d) => requestAnimationFrame(d));
+    const seen: Element[] = [];
+    for (const e of document.elementsFromPoint((x0 + x1) / 2, (y0 + y1) / 2 - scrollY)) { seen.push(e); const c = getComputedStyle(e); if (/^(IMG|VIDEO|CANVAS)$/.test(e.tagName) || c.backgroundImage !== 'none' || !/rgba?\((\d+, ){3}0(\.[0-8]\d*)?\)|transparent/.test(c.backgroundColor)) break; }
+    if (seen.some((e) => a.el === e || a.el.contains(e) || e.contains(a.el)) && seen.some((e) => b.el === e || b.el.contains(e) || e.contains(b.el))) n++;
+  }
+  scrollTo(0, 0); return n + Math.floor(cut / 3);
+};
+/** Phone first, since most owners look on one. A page that comes out mixed up on a phone is shown the way a tablet or a computer shows it. */
+const WIDTHS = [[412, 2], [834, 1.5], [1280, 1]] as const;
+/** The same browser, saying that it is a phone, so that sites send their phone page. */
+export const phone = (ua: string) => ua.replace(/\([^)]*\)/, '(Linux; Android 14; Mobile)').replace(/ Safari\//, ' Mobile Safari/');
 async function site(tab: Tab, url: string, say: string): Promise<Shot> {
-  await tab.setViewport({ width: 412, height: 560, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await tab.setUserAgent(phone(await tab.browser().userAgent()));
+  const wide = (i: number) => tab.setViewport({ width: WIDTHS[i][0], height: i ? 1000 : 560, deviceScaleFactor: WIDTHS[i][1], isMobile: true, hasTouch: true });
+  await wide(0);
   const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
   if (!r || r.status() >= 400) throw new Error(`answered ${r?.status() || 'nothing'}`);
-  await tab.waitForNetworkIdle({ idleTime: 600, timeout: 3500 }).catch(() => {});
-  await tab.evaluate(async () => { for (let y = 0; y < 2600; y += 500) { scrollTo(0, y); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); });
-  await tab.evaluate(() => { for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) if (getComputedStyle(el).position === 'fixed') { const b = el.getBoundingClientRect(); if (b.height > innerHeight * 0.28 || b.top > innerHeight * 0.4) el.style.setProperty('display', 'none', 'important'); } });
-  await new Promise((d) => setTimeout(d, 500));
-  const tall = Math.min(14_000, await tab.evaluate(() => Math.max(560, document.documentElement.scrollHeight))), h = Math.min(2600, tall);
-  const from = tall > h ? Math.min(tall - h, start(await tab.evaluate(lines, 0, 0, 412, tall, 1, 400), say, h)) : 0;
+  const settle = async () => {
+    await tab.waitForNetworkIdle({ idleTime: 600, timeout: 3500 }).catch(() => {});
+    await tab.evaluate(async () => { for (let y = 0; y < 2600; y += 500) { scrollTo(0, y); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); await Promise.race([document.fonts.ready, new Promise((d) => setTimeout(d, 1500))]); });
+    await tab.evaluate(() => { for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) if (/^(fixed|sticky)$/.test(getComputedStyle(el).position)) { const b = el.getBoundingClientRect(), fixed = getComputedStyle(el).position === 'fixed'; if (fixed && (b.height > innerHeight * 0.28 || b.top > innerHeight * 0.4)) el.style.setProperty('display', 'none', 'important'); else if (!fixed) el.style.setProperty('position', 'relative', 'important'); } });
+    await new Promise((d) => setTimeout(d, 500));
+  };
+  await settle();
+  // The words of the page decide where the picture starts, and then the part that will be shown has to be clean.
+  const place = async (w: number, max: number) => { const tall = Math.min(14_000, await tab.evaluate(() => Math.max(560, document.documentElement.scrollHeight))), h = Math.min(max, tall);
+    return { h, from: tall > h ? Math.min(tall - h, start(await tab.evaluate(lines, 0, 0, w, tall, 1, 400), say, h)) : 0 }; };
+  let i = 0, best = 0, least = 99;
+  for (; i < WIDTHS.length; i++) {
+    if (i) { await wide(i); await new Promise((d) => setTimeout(d, 700)); await settle(); }
+    const bad = await tab.evaluate(mess, WIDTHS[i][0], 5000);
+    if (bad < least) { least = bad; best = i; }
+    if (bad < 2) break;
+  }
+  if (least > 5) throw new Error(`its words lie on top of each other (${least})`);
+  if (best !== Math.min(i, WIDTHS.length - 1)) { await wide(best); await new Promise((d) => setTimeout(d, 700)); }
+  const [w, scale] = WIDTHS[best], { h, from } = await place(w, best ? 2400 : 2600);
   if (from) { await tab.evaluate(async (y) => { for (let n = 0; n < 6; n++) { scrollTo(0, y + n * 450); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); }, from); await new Promise((d) => setTimeout(d, 300)); }
-  const list = await tab.evaluate(lines, 0, from, 412, h, 2);
+  const list = await tab.evaluate(lines, 0, from, w, h, scale);
   if (list.length < 3) throw new Error(`only ${list.length} lines of text`);
   if (BLOCKED.test(list.slice(0, 6).map((l) => l.t).join(' '))) throw new Error('asks for a check');
-  const jpg = await tab.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: from, width: 412, height: h }, captureBeyondViewport: true });
-  return { url, w: 824, h: h * 2, lines: list, jpg };
+  const jpg = await tab.screenshot({ type: 'jpeg', quality: 82, clip: { x: 0, y: from, width: w, height: h }, captureBeyondViewport: true });
+  return { url, w: Math.round(w * scale), h: Math.round(h * scale), lines: list, jpg };
 }
 /** Pages that don't open are left out, so the video never shows a made-up picture. */
 export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<{ pages: Page[]; missed: string }> {
@@ -104,7 +148,7 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
     let browser: Browser | null = null, at = 'start', clock: NodeJS.Timeout | undefined;
     try {
       browser = await open();
-      const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 25_000); });
+      const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 32_000); });
       late.catch(() => {});
       at = 'open';
       const tab = await browser.newPage(), cdp = await tab.createCDPSession();
@@ -115,7 +159,7 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
     } catch (e) {
       console.error('Video picture', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
       missed.push(`${new URL(t.url).pathname} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 100) : ''}`);
-      if (!t.again && !/answered 4|asks for a check/.test(e instanceof Error ? e.message : '') && Date.now() - from < 20_000) todo.unshift({ ...t, again: true });
+      if (!t.again && !/answered 4|asks for a check|on top of each other/.test(e instanceof Error ? e.message : '') && Date.now() - from < 20_000) todo.unshift({ ...t, again: true });
     } finally {
       clearTimeout(clock);
       if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((d) => setTimeout(d, 2000))]);

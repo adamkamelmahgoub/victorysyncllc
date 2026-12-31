@@ -15,11 +15,11 @@ async function ask(op, id, more = {}, pass) {
   if (!r.ok) throw new Error(r.said || 'That didn’t work. Press Try again.');
   return r;
 }
-function speak(message, onLoad) {
+function speak(message, onLoad, onPart) {
   if (!worker) { worker = new Worker('/outreach-app/voice.js', { type: 'module' });
-    worker.onmessage = ({ data }) => { if ('load' in data) return asks.forEach((a) => a.onLoad?.(data.load)); const a = asks.get(data.n); if (!a) return; asks.delete(data.n); data.error ? a.no(new Error(data.error)) : a.yes(data); };
+    worker.onmessage = ({ data }) => { if ('load' in data) return asks.forEach((a) => a.onLoad?.(data.load)); const a = asks.get(data.n); if (!a) return; if ('part' in data) return a.onPart?.(data.part, data.of); asks.delete(data.n); data.error ? a.no(new Error(data.error)) : a.yes(data); };
     worker.onerror = () => { asks.forEach((a) => a.no(new Error('voice'))); asks.clear(); worker = null; }; }
-  return new Promise((yes, no) => { const n = ++count; asks.set(n, { yes, no, onLoad }); worker.postMessage({ n, ...message }); });
+  return new Promise((yes, no) => { const n = ++count; asks.set(n, { yes, no, onLoad, onPart }); worker.postMessage({ n, ...message }); });
 }
 
 function set(j, more) { Object.assign(j, more); paint(j.company); }
@@ -42,12 +42,12 @@ async function run(company, pass) {
     if (r.status === 'done') { set(j, { state: 'done' }); return finish(j, null, pass); }
     if (r.status !== 'drawing') throw new Error(r.said || 'This one was stopped. Press Try again.');
     set(j, { state: 'on', step: 'voice', part: j.loaded ?? 0, said: '' });
-    const scenes = r.scenes, audio = [];
-    try { await speak({}, (p) => set(j, { part: p })); for (const [i, s] of scenes.entries()) { set(j, { step: 'saying', part: i / scenes.length, note: `${i + 1} of ${scenes.length}` }); audio.push((await speak({ say: s.say })).audio); quit(); } }
+    const scenes = r.scenes; let voice;
+    try { await speak({}, (p) => set(j, { part: p })); quit(); voice = await speak({ say: scenes.map((s) => s.say) }, null, (i, n) => set(j, { step: 'saying', part: i / n, note: n > 1 ? `${i + 1} of ${n}` : '' })); quit(); }
     catch (e) { if (e.message === 'stopped') throw e; console.error('Voice', e.message); throw new Error('The voice couldn’t load. Check the connection and press Try again. It costs nothing more.'); }
     const pages = await Promise.all(r.pages.map(async (p) => ({ ...p, image: await createImageBitmap(await (await fetch(p.src)).blob()) })));
     set(j, { step: 'drawing', part: 0, note: '' });
-    const made = await (await film()).make({ scenes, pages, audio, onStep: (part) => set(j, { part }), stopped: () => j.stop || !mine() });
+    const made = await (await film()).make({ scenes, pages, voice, onStep: (part) => set(j, { part }), stopped: () => j.stop || !mine() });
     set(j, { step: 'saving', part: null });
     const at = await ask('place', r.id, { size: made.video.size }, pass), put = async (u, b, k) => { if (!(await fetch(u, { method: 'PUT', headers: { 'Content-Type': k, 'x-upsert': 'true' }, body: b })).ok) throw new Error('The video wasn’t saved. Press Try again. It costs nothing more.'); };
     await put(at.video, made.video, 'video/mp4'); if (made.poster) await put(at.poster, made.poster, 'image/jpeg');
