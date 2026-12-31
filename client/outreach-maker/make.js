@@ -25,8 +25,10 @@ function speak(message, onLoad) {
 function set(j, more) { Object.assign(j, more); paint(j.company); }
 async function run(company, pass) {
   const j = jobs.get(company) || { company }; jobs.set(company, j); busy = company; j.stop = false;
+  // A second press starts a new turn, so an older one that wakes up later stops by itself.
+  const turn = j.turn = (j.turn || 0) + 1, mine = () => j.turn === turn;
   set(j, { state: 'on', step: 'pictures', part: null, said: '' });
-  const quit = () => { if (j.stop) throw new Error('stopped'); };
+  const quit = () => { if (j.stop || !mine()) throw new Error('stopped'); };
   try {
     if (!(await (await film()).able()).video) throw new Error('This browser can’t record video. Use Chrome or Edge on a computer.');
     let r = await ask(pass ? 'get' : 'start', pass ? '' : company, {}, pass); j.id = r.id;
@@ -44,17 +46,18 @@ async function run(company, pass) {
     catch (e) { if (e.message === 'stopped') throw e; console.error('Voice', e.message); throw new Error('The voice couldn’t load. Check the connection and press Try again. It costs nothing more.'); }
     const pages = await Promise.all(r.pages.map(async (p) => ({ ...p, image: await createImageBitmap(await (await fetch(p.src)).blob()) })));
     set(j, { step: 'drawing', part: 0, note: '' });
-    const made = await (await film()).make({ scenes, pages, audio, onStep: (part) => set(j, { part }), stopped: () => j.stop });
+    const made = await (await film()).make({ scenes, pages, audio, onStep: (part) => set(j, { part }), stopped: () => j.stop || !mine() });
     set(j, { step: 'saving', part: null });
     const at = await ask('place', r.id, { size: made.video.size }, pass), put = async (u, b, k) => { if (!(await fetch(u, { method: 'PUT', headers: { 'Content-Type': k, 'x-upsert': 'true' }, body: b })).ok) throw new Error('The video wasn’t saved. Press Try again. It costs nothing more.'); };
     await put(at.video, made.video, 'video/mp4'); if (made.poster) await put(at.poster, made.poster, 'image/jpeg');
     const end = await ask('done', r.id, {}, pass);
     set(j, { state: 'done', cost: r.cost, seconds: Math.round(made.seconds) }); finish(j, end.entry, pass);
   } catch (e) {
+    if (!mine()) return;
     // Another window may have finished the same video first.
     if (j.id && e.message !== 'stopped' && (await ask('get', j.id, {}, pass).catch(() => null))?.status === 'done') { set(j, { state: 'done' }); finish(j, null, pass); }
     else set(j, e.message === 'stopped' ? { state: 'off', said: '' } : { state: 'bad', said: e.message }); }
-  finally { if (busy === company) busy = null; if (!pass && line.length) run(line.shift()); }
+  finally { if (mine() && busy === company) busy = null; if (!pass && line.length) run(line.shift()); }
 }
 function finish(j, entry, pass) { if (!pass) onDone(j.company, entry, `Video ready for ${name(j.company)}. Watch it before you send it.`); }
 
@@ -98,5 +101,5 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-ma
 if (solo) {
   const pass = location.hash.slice(1); addEventListener('hashchange', () => location.reload());
   if (!/^[0-9a-f]{64}$/.test(pass)) solo.textContent = 'This address has no pass in it.';
-  else { const tell = setInterval(() => { const j = jobs.get('pass'); if (!j) return; solo.textContent = j.state === 'done' ? 'Video added to the board.' : j.state === 'bad' ? j.said : j.state === 'wait' ? `Waiting for the scenes. Pictures: ${j.pictures ?? 0}.` : `${STEPS.find((s) => s[0] === j.step)?.[1]}${j.part ? ` ${Math.round(j.part * 100)}%` : ''}`; if (['done', 'bad'].includes(j.state)) clearInterval(tell); }, 400); run('pass', pass); }
+  else { const tell = setInterval(() => { const j = jobs.get('pass'); if (!j) return; solo.textContent = j.state === 'done' ? 'Video added to the board.' : j.state === 'bad' ? j.said : j.state === 'wait' ? `Waiting for the scenes. Pictures: ${j.pictures ?? 0}.${/check/.test(j.said) ? ` ${j.said}` : ''}` : `${STEPS.find((s) => s[0] === j.step)?.[1]}${j.part ? ` ${Math.round(j.part * 100)}%` : ''}`; if (['done', 'bad'].includes(j.state)) clearInterval(tell); }, 400); run('pass', pass); }
 }

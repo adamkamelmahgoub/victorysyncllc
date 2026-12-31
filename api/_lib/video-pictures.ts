@@ -24,13 +24,18 @@ async function open(): Promise<Browser> {
 // Runs inside the page: every visible line of text with its place, in picture pixels.
 const lines = (left: number, top: number, w: number, h: number, scale: number): Line[] => {
   const out: Line[] = [], seen = new Set<string>();
-  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+  for (const own1 of Array.from(document.body.querySelectorAll('*'))) {
     if (out.length >= 80) break;
+    let el = own1;
+    // Some pages put every word in its own element. Those words belong to the line that holds them.
+    while (/^inline/.test(getComputedStyle(el).display) && !/\s/.test((el.textContent || '').trim()) && el.parentElement && el.parentElement !== document.body && (el.parentElement.textContent || '').length < 300) el = el.parentElement;
+    if (el !== own1 && !Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim())) { const t = ((el as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim(), r = el.getBoundingClientRect(), x = r.left + scrollX - left, y = r.top + scrollY - top; if (t.length > 1 && !seen.has(t) && r.height > 8 && r.height < 500 && x >= -4 && y >= -4 && x + r.width <= w + 6 && y + r.height <= h + 6) { seen.add(t); out.push({ t: t.slice(0, 140), r: [x, y, x + r.width, y + r.height].map((n) => Math.round(n * scale)) as Line['r'] }); } continue; }
+    el = own1;
     if (!Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim().length > 1) || /^(SCRIPT|STYLE|NOSCRIPT|OPTION)$/.test(el.tagName)) continue;
     // When an element holds other blocks, only its own words count, not everything inside it.
     const c = getComputedStyle(el), own = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && (n.textContent || '').trim()), mixed = Array.from(el.children).some((k) => !/^(inline|none|contents)/.test(getComputedStyle(k).display)), at = document.createRange();
-    if (mixed) { at.setStartBefore(own[0]); at.setEndAfter(own[0]); }
-    const t = ((mixed ? own[0].textContent : (el as HTMLElement).innerText) || '').replace(/\s+/g, ' ').trim(), r = (mixed ? at : el).getBoundingClientRect();
+    if (mixed) { at.setStartBefore(own[0]); at.setEndAfter(own[0]); } else at.selectNodeContents(el); // the words themselves, not the whole width of their box
+    const t = ((mixed ? own[0].textContent : (el as HTMLElement).innerText) || '').replace(/\s+/g, ' ').trim(), r = at.getBoundingClientRect();
     const x = r.left + scrollX - left, y = r.top + scrollY - top;
     if (t.length < 2 || seen.has(t) || r.width < 8 || r.height < 8 || r.height > 700 || c.visibility === 'hidden' || Number(c.opacity) < 0.2 || x < -4 || y < -4 || x + r.width > w + 6 || y + r.height > h + 6) continue;
     seen.add(t);
@@ -73,10 +78,21 @@ async function advert(tab: Tab, url: string): Promise<Shot | null> {
   await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
   await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 9000 });
   await new Promise((d) => setTimeout(d, 1200));
+  // An address with one ad's number opens it in a window over the page. The same ad is on the page below, so that window goes.
+  await tab.keyboard.press('Escape');
+  await new Promise((d) => setTimeout(d, 700));
   const box = await tab.evaluate(() => {
-    let el = Array.from(document.querySelectorAll<HTMLElement>('body *')).find((e) => e.childElementCount === 0 && e.textContent?.trim() === 'Sponsored') || null;
+    const names = Array.from(document.querySelectorAll<HTMLElement>('body *')).filter((e) => e.childElementCount === 0 && e.textContent?.trim() === 'Sponsored');
+    let el: HTMLElement | null = names.find((e) => !e.closest('[role=dialog]')) || names[0] || null;
+    for (const e of Array.from(document.querySelectorAll<HTMLElement>('body *'))) {
+      if (el && e.contains(el)) continue;
+      const b = e.getBoundingClientRect(), c = getComputedStyle(e);
+      if (e.getAttribute('role') === 'dialog' || (/fixed|absolute/.test(c.position) && b.width > innerWidth * 0.9 && b.height > innerHeight * 0.8)) e.style.setProperty('display', 'none', 'important');
+    }
     while (el && !(el.offsetWidth > 280 && el.offsetHeight > 320)) el = el.parentElement;
     if (!el) return null;
+    // Nothing may still lie over the ad.
+    el.style.position = 'relative'; el.style.zIndex = '2147483647'; el.style.background = '#fff';
     const b = el.getBoundingClientRect();
     return { x: b.left + scrollX, y: b.top + scrollY, width: b.width, height: Math.min(b.height, 1100) };
   });

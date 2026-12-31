@@ -42,12 +42,27 @@ export function brief(a: About, pages: Page[]): string {
   return `Today: ${new Date().toLocaleDateString('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}\nCompany: ${a.n}, ${a.t || 'home services'}\nWords of their ad: ${a.ad || 'not known'}\n\nScript:\n${a.say}\n\n${shown || 'There are no pictures. Use quote and card scenes only.'}`;
 }
 
+const ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' '), TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+/** Numbers written as words, so that "fifteen minutes" in the script allows "15 minutes" on the screen, and the other way round. */
+export function spelled(t: string): string[] {
+  const out: string[] = []; let whole = 0, n = 0, on = false;
+  const end = () => { if (on) out.push(String(whole + n)); whole = 0; n = 0; on = false; };
+  for (const w of [...t.toLowerCase().replace(/[.,;:!?]/g, ' | ').replace(/[^a-z|]+/g, ' ').split(' '), 'end']) {
+    const one = ONES.indexOf(w), ten = TENS.indexOf(w);
+    if (w && ten > 1) { if (n % 100) end(); n += ten * 10; on = true; }
+    else if (one >= 0) { if (one > 9 ? n % 100 : n % 10) end(); n += one; on = true; }
+    else if (w === 'hundred') { n = (n || 1) * 100; on = true; }
+    else if (w === 'thousand') { whole += (n || 1) * 1000; n = 0; on = true; }
+    else if (w !== 'and' || !on) end();
+  }
+  return out;
+}
 const digits = (t: string) => (t.replace(/(\d),(?=\d{3})/g, '$1').match(/\d{2,}/g) || []);
 const plain = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Null when the scenes can be drawn, or why not. Tidies them in place. */
 export function check(scenes: unknown, a: About, pages: Page[]): string | null {
   if (!Array.isArray(scenes) || scenes.length < 5 || scenes.length > 14) return 'There have to be 5 to 14 scenes.';
-  const known = new Set(digits([a.say, a.ad, ...pages.flatMap((p) => p.lines.map((l) => l.t))].join(' '))), ad = plain(a.ad || '');
+  const source = [a.say, a.ad, ...pages.flatMap((p) => p.lines.map((l) => l.t))].join(' . '), known = new Set([...digits(source), ...spelled(source)]), ad = plain(a.ad || '');
   let words = 0;
   for (const s of scenes as Scene[]) {
     if (!s || !['picture', 'quote', 'card'].includes(s.kind)) return 'A scene has no kind.';
@@ -56,7 +71,7 @@ export function check(scenes: unknown, a: About, pages: Page[]): string | null {
     const all = `${s.say} ${s.cap} ${s.sub}`;
     if (/[[\]{}<>]/.test(all)) return 'A scene still has a gap to fill in.';
     if (/\badam\b/i.test(all)) return 'The voice can’t speak as Adam.';
-    const odd = digits(all).find((n) => !known.has(n));
+    const odd = [...digits(all), ...spelled(`${s.say} . ${s.cap} . ${s.sub}`).filter((n) => n.length > 1)].find((n) => !known.has(n));
     if (odd) return `The number ${odd} isn’t in the script.`;
     s.lines = (Array.isArray(s.lines) ? s.lines : []).filter((n) => Number.isInteger(n)).slice(0, 2);
     if (s.kind === 'picture') { const p = pages[Number(s.picture) - 1]; if (!p) return 'A scene uses a picture that isn’t there.'; s.lines = s.lines.filter((n) => p.lines[n - 1]); }
