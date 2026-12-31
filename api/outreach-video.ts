@@ -51,13 +51,15 @@ export async function POST(request: Request): Promise<Response> {
       if (j.pages) return show(j);
       const key = randomBytes(6).toString('hex');
       const { pictures } = await import('./_lib/video-pictures.js');
-      const pages = await pictures(j.about, async (n, jpg) => {
+      const { pages, missed } = await pictures(j.about, async (n, jpg) => {
         const file = `pages-${j.id}-${key}-${n}.jpg`;
         const r = await fetch(`${SITE}/storage/v1/object/${BUCKET}/${file}`, { method: 'POST', headers: { ...auth(), 'Content-Type': 'image/jpeg' }, body: jpg as BodyInit, signal: AbortSignal.timeout(15_000) });
         if (!r.ok) throw new Error(`picture ${r.status}`);
         return file;
       });
-      const r = await ask('save', { pages, status: j.route === 'account' ? 'waiting' : 'writing' });
+      // No picture at all is usually a slow moment, so the first time it asks for another try. The second time the video goes on with words only.
+      if (!pages.length && !j.step.startsWith('Missed')) { await ask('save', { step: `Missed: ${missed}` }); return json({ ok: false, again: true, said: 'Their website and ad didn’t open. Press Try again.' }); }
+      const r = await ask('save', { pages, step: missed ? `Missed: ${missed}` : '', status: j.route === 'account' ? 'waiting' : 'writing' });
       return r ? show(r) : gone();
     }
     if (op === 'write' && token) {

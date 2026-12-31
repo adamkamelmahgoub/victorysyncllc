@@ -103,24 +103,26 @@ async function advert(tab: Tab, url: string): Promise<Shot | null> {
 }
 
 /** Pages that don't open are left out, so the video never shows a made-up picture. */
-export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<Page[]> {
+export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => Promise<string>): Promise<{ pages: Page[]; missed: string }> {
   // One page after another, each in a fresh browser, inside a fixed time: the server has little memory, and one heavy page must not take the others down.
   type Stop = { url: string; ad?: boolean; home?: boolean; again?: boolean };
-  const end = Date.now() + 72_000, shots: Shot[] = [], todo: Stop[] = addresses(a);
+  const end = Date.now() + 72_000, shots: Shot[] = [], missed: string[] = [], todo: Stop[] = addresses(a);
   while (todo.length && shots.length < 4 && Date.now() < end) {
     const t = todo.shift() as Stop, from = Date.now();
-    let browser: Browser | null = null, clock: NodeJS.Timeout | undefined;
+    let browser: Browser | null = null, at = 'start', clock: NodeJS.Timeout | undefined;
     try {
       browser = await open();
       const late = new Promise<never>((_, no) => { clock = setTimeout(() => no(new Error('too slow')), 24_000); });
       late.catch(() => {});
+      at = 'open';
       const tab = await browser.newPage(), cdp = await tab.createCDPSession();
       await cdp.send('Network.enable'); await cdp.send('Network.setBlockedURLs', { urls: ['*.mp4*', '*.webm*', '*.m3u8*', '*.mov*'] });
       const shot = await Promise.race([t.ad ? advert(tab, t.url) : site(tab, t.url), late]);
-      if (shot) shots.push(shot);
+      if (shot) shots.push(shot); else missed.push(`${t.ad ? 'ad' : 'site'} empty or refused`);
       if (shot && t.home) todo.push(...(await Promise.race([further(tab, a.say), late])).map((url) => ({ url })));
     } catch (e) {
       console.error('Video picture', t.ad ? 'ad' : 'site', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
+      missed.push(`${t.ad ? 'ad' : 'site'} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 60) : ''}`);
       if (!t.again && Date.now() - from < 12_000) todo.push({ ...t, again: true });
     } finally {
       clearTimeout(clock);
@@ -128,5 +130,6 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
       if (browser?.process()?.exitCode === null) browser.process()?.kill('SIGKILL');
     }
   }
-  return Promise.all(shots.sort((x, y) => Number(Boolean(y.ad)) - Number(Boolean(x.ad))).map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
+  const pages = await Promise.all(shots.sort((x, y) => Number(Boolean(y.ad)) - Number(Boolean(x.ad))).map(async ({ jpg, ...p }, i) => ({ ...p, file: await save(i + 1, jpg) })));
+  return { pages, missed: missed.join('; ') };
 }
