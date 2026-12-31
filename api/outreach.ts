@@ -1,30 +1,19 @@
 /** /outreach: the private outreach board. One address signs in with a code sent by email. The database holds who may, and checks every change. */
 import { waitUntil } from '@vercel/functions';
-import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto';
+import { createHmac, randomBytes, randomInt } from 'node:crypto';
+import { SESSION, SITE, call, read, sameSite, session, sha, signed, uploadTo } from './_lib/board.js';
 import { brandedEmail, mail } from './_lib/contracts.js';
 import { esc } from './_lib/team.js';
 
-const SITE = process.env.OUTREACH_DB_URL || 'https://edsyhtlaqwiicxlzorca.supabase.co', BUCKET = 'outreach-videos';
-const SESSION = '__Host-vs_board', PENDING = '__Host-vs_board_code', KINDS = ['video/mp4', 'video/webm', 'video/quicktime'];
+const PENDING = '__Host-vs_board_code', KINDS = ['video/mp4', 'video/webm', 'video/quicktime'];
 const HEADERS = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
-  'Content-Security-Policy': `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${SITE}; media-src 'self' blob: ${SITE}; connect-src 'self' ${SITE}; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` };
+  // Lets the video maker's voice use more than one processor core.
+  'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'credentialless',
+  'Content-Security-Policy': `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${SITE}; media-src 'self' blob: ${SITE}; connect-src 'self' blob: ${SITE}; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` };
 const ready = () => Boolean(process.env.SUPABASE_SECRET_KEY && process.env.RESEND_API_KEY);
-const sha = (t: string) => createHash('sha256').update(t).digest('hex');
 const seal = (t: string) => createHmac('sha256', process.env.SUPABASE_SECRET_KEY as string).update(`outreach board:${t}`).digest('hex');
 const cookie = (name: string, value: string, seconds: number) => `${name}=${value}; Path=/; Max-Age=${seconds}; Secure; HttpOnly; SameSite=Lax`;
-const auth = () => ({ apikey: process.env.SUPABASE_SECRET_KEY || '', Authorization: `Bearer ${process.env.SUPABASE_SECRET_KEY || ''}`, 'Content-Type': 'application/json' });
 
-async function post<T>(path: string, body: unknown, more: Record<string, string> = {}): Promise<T> {
-  const r = await fetch(SITE + path, { method: 'POST', headers: { ...auth(), ...more }, body: JSON.stringify(body), signal: AbortSignal.timeout(9000) });
-  if (!r.ok) throw new Error(`${path.split('?')[0].slice(0, 60)} ${r.status}`);
-  return r.json() as Promise<T>;
-}
-const call = <T>(name: string, body: Record<string, unknown>) => post<T>(`/rest/v1/rpc/${name}`, body);
-function read(request: Request, name: string): string {
-  const all = (request.headers.get('cookie') || '').split(';').map((c) => c.trim()).filter((c) => c.startsWith(`${name}=`));
-  return all.length === 1 ? all[0].slice(name.length + 1) : '';
-}
-const session = (request: Request) => { const t = read(request, SESSION); return /^[\w-]{43}$/.test(t) ? sha(t) : ''; };
 function answer(body: string | null, status = 200, cookies: string[] = [], more: Record<string, string> = {}): Response {
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', ...HEADERS, ...more });
   cookies.forEach((c) => headers.append('Set-Cookie', c));
@@ -39,25 +28,28 @@ function door(step: 'email' | 'code', problem = '', status = 200, cookies: strin
     ? `<h1>Sign in</h1><p class="dim">Type your email and we’ll send you a code.</p>${no}<form class="form" method="post" action="/outreach">${field}<div class="field"><label for="e">Email</label><input id="e" type="email" name="email" required maxlength="200" autocomplete="email" autofocus></div><button class="btn go">Email me a code</button></form>`
     : `<h1>Enter your code</h1><p class="dim">If that address can open the board, an 8-digit code is on its way. It works for 10 minutes.</p>${no}<form class="form" method="post" action="/outreach">${field}<div class="field"><label for="c">Code from the email</label><input id="c" name="code" required maxlength="12" inputmode="numeric" autocomplete="one-time-code" autofocus></div><button class="btn go">Sign in</button></form><p class="small dim">No email after a minute? <a href="/outreach">Ask for a new code</a>.</p>`}</main></body></html>`, status, cookies);
 }
-const page = (data: unknown) => `${top('VictorySync outreach')}<body><div id="app"><p class="empty">Loading the board</p></div><script type="application/json" id="data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script src="/outreach?app=1" defer></script></body></html>`;
+const page = (data: unknown) => `${top('VictorySync outreach')}<body><div id="app"><p class="empty">Loading the board</p></div><script type="application/json" id="data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script><script type="module" src="/outreach-app/make.js"></script><script src="/outreach?app=1" defer></script></body></html>`;
 
 const loader = (said = '', status = 200) => answer(`${top('Fill the board | VictorySync')}<body><main class="door glass"><div class="brand"><img src="/outreach-app/logo.webp" alt="" width="360" height="271">VictorySync</div><h1>Fill the board</h1><p class="dim">Pick the board file. It replaces the lists and keeps everything people marked.</p>${said ? `<p class="warnbox" role="alert">${esc(said)}</p>` : ''}<form class="form" method="post" action="/outreach" enctype="multipart/form-data"><div class="field"><label for="f">Board file</label><input id="f" type="file" name="board" accept="application/json" required></div><button class="btn go">Fill the board</button></form></main></body></html>`, status);
 
 // The page for a one-time pass, which a scheduled task makes in the database. It shows nothing from the board.
 const adding = () => answer(`${top('Add one video | VictorySync')}<body><main class="door glass"><div class="brand"><img src="/outreach-app/logo.webp" alt="" width="360" height="271">VictorySync</div><h1>Add one video</h1><p class="dim" id="said" role="status">Pick the MP4 this pass was made for. A pass works once, for 10 minutes.</p><div class="form"><div class="field"><label for="f">Video</label><input id="f" type="file" accept="video/mp4"></div></div></main><script src="/outreach-app/add.js" defer></script></body></html>`);
+// The same for a pass that belongs to one generated video: this page draws it from its scenes and saves it, with no file to pick.
+const making = () => answer(`${top('Make one video | VictorySync')}<body><main class="door glass"><div class="brand"><img src="/outreach-app/logo.webp" alt="" width="360" height="271">VictorySync</div><h1>Make one video</h1><p class="dim" id="solo" role="status">Starting</p></main><script type="module" src="/outreach-app/make.js"></script></body></html>`);
 
 async function video(token: string, url: URL): Promise<Response> {
   const id = (url.searchParams.get('video') || '').slice(0, 140), file = await call<string | null>('outreach_video', { p_session: token, p_company: id });
   if (!file || !/^[a-z0-9-]{1,120}$/.test(file)) return answer('Not found', 404);
   const name = `${file}.${url.searchParams.get('poster') ? 'jpg' : 'mp4'}`;
-  const { signedURL } = await post<{ signedURL: string }>(`/storage/v1/object/sign/${BUCKET}/${name}`, { expiresIn: 3600 });
-  return answer(null, 302, [], { Location: `${SITE}/storage/v1${signedURL}${url.searchParams.get('download') ? `&download=${encodeURIComponent(name)}` : ''}` });
+  const at = await signed(name);
+  return answer(null, 302, [], { Location: `${at}${url.searchParams.get('download') ? `&download=${encodeURIComponent(name)}` : ''}` });
 }
 
 export async function GET(request: Request): Promise<Response> {
   if (!ready()) return door('email', 'This page is not set up yet.', 503);
   const token = session(request), url = new URL(request.url, 'https://www.victorysync.com');
   if (url.searchParams.has('add')) return adding();
+  if (url.searchParams.has('make')) return making();
   try {
     if (url.searchParams.has('video')) return token ? await video(token, url) : answer('Sign in first', 401);
     if (!token) return url.searchParams.has('app') ? answer('', 401) : door('email', '', 401);
@@ -84,8 +76,7 @@ async function fill(request: Request): Promise<Response> {
 
 type Change = { type?: unknown; ref?: unknown; data?: Record<string, unknown> };
 async function places(file: string): Promise<Response> {
-  const sign = async (name: string) => { const { url } = await post<{ url: string }>(`/storage/v1/object/upload/sign/${BUCKET}/${name}`, {}); return `${SITE}/storage/v1${url}`; };
-  const [mp4, jpg] = await Promise.all([sign(`${file}.mp4`), sign(`${file}.jpg`)]);
+  const [mp4, jpg] = await Promise.all([uploadTo(`${file}.mp4`), uploadTo(`${file}.jpg`)]);
   return json({ ok: true, file, video: mp4, poster: jpg });
 }
 // One video with a one-time pass and no sign-in. The database decides which company it is for, and checks the file before it counts.
@@ -114,8 +105,7 @@ async function change(request: Request): Promise<Response> {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  const host = request.headers.get('x-forwarded-host') || request.headers.get('host'), origin = request.headers.get('origin') || '', from = request.headers.get('sec-fetch-site');
-  if (!host || !(from ? from === 'same-origin' : URL.canParse(origin) && new URL(origin).host === host)) return new Response('Open the board on victorysync.com and try again.', { status: 403 });
+  if (!sameSite(request)) return new Response('Open the board on victorysync.com and try again.', { status: 403 });
   if (!ready()) return door('email', 'This page is not set up yet.', 503);
   const app = (request.headers.get('content-type') || '').startsWith('application/json');
   let what = '';

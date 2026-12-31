@@ -206,3 +206,12 @@ details summary{cursor:pointer;list-style:none;color:var(--accent);font-weight:5
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 body:has(.door)::before{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;background:url(ribbons.svg) 50% 50%/max(100%,1100px) 100% no-repeat}
 .door{position:relative;width:min(460px,calc(100vw - 32px));margin:13vh auto 0;padding:34px 36px 38px;display:grid;gap:18px;border:0;box-shadow:0 30px 60px -20px rgba(20,24,55,.3)}.door h1{font-size:46px}.door .btn{justify-self:start}.door .field input{border-radius:16px;height:52px}
+
+/* generated videos */
+.makebox{display:grid;gap:10px;margin-top:16px;padding:16px 18px;border-radius:20px;background:#f3f1ff}.makebox .btn{white-space:normal}.makebox .warnbox{margin:0}.say .makebox{margin-top:12px}
+.mk{display:grid;gap:9px;font-size:14.5px}.mk li{position:relative;padding-left:26px;color:var(--ink3)}.mk li::before{content:"";position:absolute;left:2px;top:4px;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px #c9c4ee}
+.mk [data-at=past]{color:var(--ink2)}.mk [data-at=past]::before{background:var(--ok);box-shadow:none}.mk [data-at=on],.mk [data-at=wait],.mk [data-at=bad]{color:var(--ink);font-weight:600}.mk [data-at=on]::before{box-shadow:inset 0 0 0 4px var(--accent2)}.mk [data-at=wait]::before{background:#e9a713;box-shadow:none}.mk [data-at=bad]::before{background:var(--bad);box-shadow:none}
+.mk-bar{display:block;height:6px;margin-top:7px;border-radius:9px;background:#dcd6fb;overflow:hidden}.mk-bar i{display:block;height:100%;border-radius:9px;background:var(--accent2);transition:width .3s}.mk-bar[data-roll] i{animation:mkroll 1.5s ease-in-out infinite}@keyframes mkroll{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+.mk-dock{position:fixed;right:22px;bottom:22px;z-index:30;display:grid;gap:1px;max-width:min(340px,calc(100vw - 32px));padding:12px 20px;border-radius:20px;background:var(--navy);color:#fff;font-size:14px;box-shadow:0 18px 40px -12px rgba(10,15,30,.5)}.mk-dock span{color:#cfd2e4}
+.row.chk{display:flex;justify-content:space-between;gap:16px;align-items:baseline}.row.chk>p{text-align:right}
+@media(max-width:860px){.mk-dock{bottom:88px;right:16px}}@media(prefers-reduced-motion:reduce){.mk-bar[data-roll] i{animation:none}}
