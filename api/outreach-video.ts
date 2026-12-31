@@ -67,7 +67,12 @@ export async function POST(request: Request): Promise<Response> {
       if (j.status !== 'writing') return show(j);
       const got = j.spent + 0.3 > j.cap ? { scenes: null, cost: 0, out: `This month’s $${j.cap} for the API is used up.` } : await write(j.about, j.pages || []);
       if (got.scenes) { const r = await ask('save', { scenes: got.scenes, status: 'drawing', cost: got.cost, said: '' }); return r ? show(r) : gone(); }
-      if (!('out' in got) || !got.out) { await ask('save', { cost: got.cost }); return json({ ok: false, again: true, said: ('said' in got && got.said) || 'Press Try again.' }); }
+      if (!('out' in got) || !got.out) {
+        // When a page shows that the script is wrong, this video ends here, so the next press takes new pictures instead of asking again about the old ones.
+        const said = ('said' in got && got.said) || 'Press Try again.', over = said.startsWith('Don’t send');
+        await ask('save', { cost: got.cost, said, ...(over ? { status: 'failed' } : {}) });
+        return json({ ok: false, again: true, said });
+      }
       const told = await wake(j.id), r = await ask('save', { status: 'waiting', route: 'account', cost: got.cost, said: `${got.out} Claude on your account ${told ? 'is starting on it now.' : 'takes it at its next run.'}` });
       return r ? show(r) : gone();
     }

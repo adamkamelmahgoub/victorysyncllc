@@ -22,10 +22,10 @@ async function open(): Promise<Browser> {
 }
 
 // Runs inside the page: every visible line of text with its place, in picture pixels.
-const lines = (left: number, top: number, w: number, h: number, scale: number): Line[] => {
+const lines = (left: number, top: number, w: number, h: number, scale: number, most = 80): Line[] => {
   const out: Line[] = [], seen = new Set<string>();
   for (const own1 of Array.from(document.body.querySelectorAll('*'))) {
-    if (out.length >= 80) break;
+    if (out.length >= most) break;
     let el = own1;
     // Some pages put every word in its own element. Those words belong to the line that holds them.
     while (/^inline/.test(getComputedStyle(el).display) && !/\s/.test((el.textContent || '').trim()) && el.parentElement && el.parentElement !== document.body && (el.parentElement.textContent || '').length < 300) el = el.parentElement;
@@ -60,17 +60,38 @@ async function further(tab: Tab, say: string): Promise<string[]> {
   }
   return [...scores].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([u]) => u);
 }
-async function site(tab: Tab, url: string): Promise<Shot | null> {
+/** What to look for on a long page: the words, numbers and dates of the script's own point, without the offer at its end. */
+export function points(say: string): string[] {
+  const t = say.split(/here.?s what we offer/i)[0].toLowerCase(), skip = /^(this|that|with|from|your|here|have|what|then|they|them|there|when|will|adam|victory|sync|quick|video|about|only|click|through|says|page|site|website|careful|homeowner|change|works|again|someone|people|right|still)$/;
+  const out = new Set((t.match(/[a-z]{4,}|\d[\d,.]*\d|\d{2,}/g) || []).filter((x) => !skip.test(x)));
+  if (/zero|percent/.test(t)) out.add('0%');
+  const months = 'january february march april may june july august september october november december'.split(' ');
+  for (const [, m, d] of t.matchAll(/(january|february|march|april|may|june|july|august|september|october|november|december) (\d{1,2})/g)) out.add(`${months.indexOf(m) + 1}/${d}/`);
+  if (/small print|expire|end(s|ed)? (that|the|this)|until/.test(t)) out.add('expire');
+  return [...out];
+}
+/** Where a picture of a long page should start, so it shows what the script talks about. The top wins unless another part fits clearly better. */
+export function start(all: Line[], say: string, height: number): number {
+  const want = points(say), score = (from: number) => { const t = all.filter((l) => l.r[1] >= from && l.r[3] <= from + height).map((l) => l.t.toLowerCase()).join(' '); return want.filter((x) => t.includes(x)).length; };
+  let best = 0, most = score(0) + 1;
+  for (const l of all) { const from = Math.max(0, l.r[1] - 40), n = score(from); if (n > most) { most = n; best = from; } }
+  return best;
+}
+async function site(tab: Tab, url: string, say: string): Promise<Shot> {
   await tab.setViewport({ width: 412, height: 560, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-  if (!r || r.status() >= 400) return null;
+  if (!r || r.status() >= 400) throw new Error(`answered ${r?.status() || 'nothing'}`);
   await tab.waitForNetworkIdle({ idleTime: 600, timeout: 3500 }).catch(() => {});
   await tab.evaluate(async () => { for (let y = 0; y < 2600; y += 500) { scrollTo(0, y); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); });
   await tab.evaluate(() => { for (const el of Array.from(document.querySelectorAll<HTMLElement>('body *'))) if (getComputedStyle(el).position === 'fixed') { const b = el.getBoundingClientRect(); if (b.height > innerHeight * 0.28 || b.top > innerHeight * 0.4) el.style.setProperty('display', 'none', 'important'); } });
   await new Promise((d) => setTimeout(d, 500));
-  const h = Math.min(2600, await tab.evaluate(() => Math.max(560, document.documentElement.scrollHeight))), list = await tab.evaluate(lines, 0, 0, 412, h, 2);
-  if (list.length < 3 || BLOCKED.test(list.slice(0, 6).map((l) => l.t).join(' '))) return null;
-  const jpg = await tab.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: 0, width: 412, height: h }, captureBeyondViewport: true });
+  const tall = Math.min(14_000, await tab.evaluate(() => Math.max(560, document.documentElement.scrollHeight))), h = Math.min(2600, tall);
+  const from = tall > h ? Math.min(tall - h, start(await tab.evaluate(lines, 0, 0, 412, tall, 1, 400), say, h)) : 0;
+  if (from) { await tab.evaluate(async (y) => { for (let n = 0; n < 6; n++) { scrollTo(0, y + n * 450); await new Promise((d) => setTimeout(d, 90)); } scrollTo(0, 0); }, from); await new Promise((d) => setTimeout(d, 300)); }
+  const list = await tab.evaluate(lines, 0, from, 412, h, 2);
+  if (list.length < 3) throw new Error(`only ${list.length} lines of text`);
+  if (BLOCKED.test(list.slice(0, 6).map((l) => l.t).join(' '))) throw new Error('asks for a check');
+  const jpg = await tab.screenshot({ type: 'jpeg', quality: 80, clip: { x: 0, y: from, width: 412, height: h }, captureBeyondViewport: true });
   return { url, w: 824, h: h * 2, lines: list, jpg };
 }
 /** Pages that don't open are left out, so the video never shows a made-up picture. */
@@ -88,13 +109,13 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
       at = 'open';
       const tab = await browser.newPage(), cdp = await tab.createCDPSession();
       await cdp.send('Network.enable'); await cdp.send('Network.setBlockedURLs', { urls: ['*.mp4*', '*.webm*', '*.m3u8*', '*.mov*'] });
-      const shot = await Promise.race([site(tab, t.url), late]);
-      if (shot) shots.push(shot); else missed.push('a page was empty or refused');
-      if (shot && t.home) todo.push(...(await Promise.race([further(tab, a.say), late])).map((url) => ({ url })));
+      const shot = await Promise.race([site(tab, t.url, a.say), late]);
+      shots.push(shot);
+      if (t.home) todo.push(...(await Promise.race([further(tab, a.say), late])).map((url) => ({ url })));
     } catch (e) {
       console.error('Video picture', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
-      missed.push(`${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 100) : ''}`);
-      if (!t.again && Date.now() - from < 20_000) todo.unshift({ ...t, again: true });
+      missed.push(`${new URL(t.url).pathname} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 100) : ''}`);
+      if (!t.again && !/answered 4|asks for a check/.test(e instanceof Error ? e.message : '') && Date.now() - from < 20_000) todo.unshift({ ...t, again: true });
     } finally {
       clearTimeout(clock);
       if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((d) => setTimeout(d, 2000))]);
