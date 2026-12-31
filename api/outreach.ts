@@ -43,6 +43,9 @@ const page = (data: unknown) => `${top('VictorySync outreach')}<body><div id="ap
 
 const loader = (said = '', status = 200) => answer(`${top('Fill the board | VictorySync')}<body><main class="door glass"><div class="brand"><img src="/outreach-app/logo.webp" alt="" width="360" height="271">VictorySync</div><h1>Fill the board</h1><p class="dim">Pick the board file. It replaces the lists and keeps everything people marked.</p>${said ? `<p class="warnbox" role="alert">${esc(said)}</p>` : ''}<form class="form" method="post" action="/outreach" enctype="multipart/form-data"><div class="field"><label for="f">Board file</label><input id="f" type="file" name="board" accept="application/json" required></div><button class="btn go">Fill the board</button></form></main></body></html>`, status);
 
+// The page for a one-time pass, which a scheduled task makes in the database. It shows nothing from the board.
+const adding = () => answer(`${top('Add one video | VictorySync')}<body><main class="door glass"><div class="brand"><img src="/outreach-app/logo.webp" alt="" width="360" height="271">VictorySync</div><h1>Add one video</h1><p class="dim" id="said" role="status">Pick the MP4 this pass was made for. A pass works once, for 10 minutes.</p><div class="form"><div class="field"><label for="f">Video</label><input id="f" type="file" accept="video/mp4"></div></div></main><script src="/outreach-app/add.js" defer></script></body></html>`);
+
 async function video(token: string, url: URL): Promise<Response> {
   const id = (url.searchParams.get('video') || '').slice(0, 140), file = await call<string | null>('outreach_video', { p_session: token, p_company: id });
   if (!file || !/^[a-z0-9-]{1,120}$/.test(file)) return answer('Not found', 404);
@@ -54,6 +57,7 @@ async function video(token: string, url: URL): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   if (!ready()) return door('email', 'This page is not set up yet.', 503);
   const token = session(request), url = new URL(request.url, 'https://www.victorysync.com');
+  if (url.searchParams.has('add')) return adding();
   try {
     if (url.searchParams.has('video')) return token ? await video(token, url) : answer('Sign in first', 401);
     if (!token) return url.searchParams.has('app') ? answer('', 401) : door('email', '', 401);
@@ -78,21 +82,35 @@ async function fill(request: Request): Promise<Response> {
   return r.ok ? answer(null, 303, [], { Location: '/outreach' }) : loader('That isn’t a board file.', 400);
 }
 
+type Change = { type?: unknown; ref?: unknown; data?: Record<string, unknown> };
+async function places(file: string): Promise<Response> {
+  const sign = async (name: string) => { const { url } = await post<{ url: string }>(`/storage/v1/object/upload/sign/${BUCKET}/${name}`, {}); return `${SITE}/storage/v1${url}`; };
+  const [mp4, jpg] = await Promise.all([sign(`${file}.mp4`), sign(`${file}.jpg`)]);
+  return json({ ok: true, file, video: mp4, poster: jpg });
+}
+// One video with a one-time pass and no sign-in. The database decides which company it is for, and checks the file before it counts.
+async function withPass(b: Change): Promise<Response> {
+  const pass = String(b.data?.pass || ''), size = Number(b.data?.size), no = () => json({ ok: false, said: 'This pass doesn’t work. Each one works once, for 10 minutes. Make a new one.' }, 403);
+  if (!/^[0-9a-f]{64}$/.test(pass)) return no();
+  if (b.type === 'pass_done') return await call<boolean>('outreach_pass_done', { p_hash: sha(pass) }) ? json({ ok: true }) : no();
+  if (!(size >= 1e5 && size <= 30e6) || b.data?.kind !== 'video/mp4') return json({ ok: false, said: 'Only an MP4 up to 30 MB.' }, 400);
+  const file = await call<string | null>('outreach_pass_use', { p_hash: sha(pass) });
+  return file ? places(file) : no();
+}
+
 async function change(request: Request): Promise<Response> {
   const token = session(request);
-  if (!token) return json({ ok: false, out: true }, 401);
-  let b: { type?: unknown; ref?: unknown; data?: Record<string, unknown> };
+  let b: Change;
   try { b = JSON.parse((await request.text()).slice(0, 12000)); } catch { return json({ ok: false, said: 'That can’t be saved. Try again.' }, 400); }
+  if (b?.type === 'pass' || b?.type === 'pass_done') return withPass(b);
+  if (!token) return json({ ok: false, out: true }, 401);
   const type = String(b.type || ''), ref = String(b.ref || '');
   const r = await call<{ ok: boolean } | null>('outreach_act', { p_session: token, p_type: type, p_ref: ref, p: b.data && typeof b.data === 'object' ? b.data : {} });
   if (!r) return json({ ok: false, out: true }, 401, [cookie(SESSION, '', 0)]);
   if (type === 'sign_out') return json(r, 200, [cookie(SESSION, '', 0)]);
   if (type !== 'upload' || !r.ok) return json(r);
   if (!(Number(b.data?.size) > 0 && Number(b.data?.size) <= 50e6) || !KINDS.includes(String(b.data?.kind))) return json({ ok: false });
-  const file = `${ref.slice(0, 60)}-${Date.now().toString(36)}`;
-  const sign = async (name: string) => { const { url } = await post<{ url: string }>(`/storage/v1/object/upload/sign/${BUCKET}/${name}`, {}); return `${SITE}/storage/v1${url}`; };
-  const [mp4, jpg] = await Promise.all([sign(`${file}.mp4`), sign(`${file}.jpg`)]);
-  return json({ ok: true, file, video: mp4, poster: jpg });
+  return places(`${ref.slice(0, 60)}-${Date.now().toString(36)}`);
 }
 
 export async function POST(request: Request): Promise<Response> {
