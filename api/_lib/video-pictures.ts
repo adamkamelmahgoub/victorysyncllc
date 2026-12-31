@@ -76,8 +76,9 @@ async function site(tab: Tab, url: string): Promise<Shot | null> {
 }
 async function advert(tab: Tab, url: string): Promise<Shot | null> {
   await tab.setViewport({ width: 1100, height: 1300, deviceScaleFactor: 2 });
-  await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-  await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 13_000 });
+  const r = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 15_000 });
+  if (!r || r.status() >= 400) throw new Error(`Facebook answered ${r?.status() || 'nothing'}`);
+  await tab.waitForFunction(() => /Library ID/.test(document.body.innerText) && /Sponsored/.test(document.body.innerText), { timeout: 13_000 }).catch(async () => { throw new Error(`Facebook showed: ${await tab.evaluate(() => `${document.title} ${document.body.innerText.replace(/\s+/g, ' ').slice(0, 70)}`)}`); });
   await new Promise((d) => setTimeout(d, 1200));
   // An address with one ad's number opens it in a window over the page. The same ad is on the page below, so that window goes.
   await tab.keyboard.press('Escape');
@@ -123,8 +124,8 @@ export async function pictures(a: About, save: (n: number, jpg: Uint8Array) => P
       if (shot && t.home) todo.push(...(await Promise.race([further(tab, a.say), late])).map((url) => ({ url })));
     } catch (e) {
       console.error('Video picture', t.ad ? 'ad' : 'site', `${Date.now() - from} ms`, e instanceof Error ? e.message.slice(0, 160) : '');
-      missed.push(`${t.ad ? 'ad' : 'site'} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 60) : ''}`);
-      if (!t.again && Date.now() - from < 20_000) todo.splice(t.ad ? 1 : 0, 0, { ...t, again: true });
+      missed.push(`${t.ad ? 'ad' : 'site'} ${at} ${Math.round((Date.now() - from) / 1000)}s ${e instanceof Error ? e.message.split('\n')[0].slice(0, 100) : ''}`);
+      if (!t.again && !/answered 4/.test(e instanceof Error ? e.message : '') && Date.now() - from < 20_000) todo.splice(t.ad ? 1 : 0, 0, { ...t, again: true });
     } finally {
       clearTimeout(clock);
       if (browser) await Promise.race([browser.close().catch(() => {}), new Promise((d) => setTimeout(d, 2000))]);
