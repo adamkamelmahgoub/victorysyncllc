@@ -2,7 +2,7 @@
 const film = () => import('./draw.js');
 
 const API = '/api/outreach-video', jobs = new Map(), line = [];
-const STEPS = [['pictures', 'Open their website and ad'], ['writing', 'Claude plans the scenes'], ['voice', 'Load the voice'], ['saying', 'Record the voiceover'], ['drawing', 'Draw the video'], ['saving', 'Save it to the board']];
+const STEPS = [['pictures', 'Take pictures of their website'], ['writing', 'Claude plans the scenes'], ['voice', 'Load the voice'], ['saying', 'Record the voiceover'], ['drawing', 'Draw the video'], ['saving', 'Save it to the board']];
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const solo = document.getElementById('solo');
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));

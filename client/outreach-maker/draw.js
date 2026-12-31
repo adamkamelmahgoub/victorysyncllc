@@ -74,7 +74,7 @@ export async function make({ scenes, pages, audio, onStep, stopped }) {
 
   if (!(await canEncodeAudio('aac', { numberOfChannels: 1, sampleRate: 48000, bitrate: 128000 }))) { globalThis[Symbol.for('@mediabunny/aac-encoder:workerUrl')] = '/outreach-app/aac-worker.js'; registerAacEncoder(); }
   const out = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
-  const film = new CanvasSource(canvas, { codec: 'avc', bitrate: 2.2e6, keyFrameInterval: 3 }), track = new AudioBufferSource({ codec: 'aac', bitrate: 128000 });
+  const film = new CanvasSource(canvas, { codec: 'avc', bitrate: 4e6, keyFrameInterval: 3 }), track = new AudioBufferSource({ codec: 'aac', bitrate: 128000 });
   out.addVideoTrack(film, { frameRate: FPS }); out.addAudioTrack(track); await out.start(); await track.add(sound); track.close();
 
   let n = 0, told = -99, poster = null; const bx = before.getContext('2d', { willReadFrequently: true }), sx = still.getContext('2d', { willReadFrequently: true });
